@@ -28,7 +28,7 @@ import type {
  * (docs/TZ-AUDIT-ENGINE.md §4). No Lighthouse: metrics come from CDP and an
  * in-page PerformanceObserver, under a mobile emulation.
  *
- * Engine 2 (ADR 0009):
+ * Engine 2 (ADR 0012):
  * - The SSRF guard runs inside the browser on EVERY request (navigation, each
  *   redirect hop, subresources) via request interception, instead of a
  *   node-side redirect pre-fetch that cost 5–20 s and failed on bot-protected
@@ -60,9 +60,9 @@ const RESERVE_MS = 4_000;
 /** Let LCP settle after the page is ready. */
 const SETTLE_MS = 600;
 const DNS_RETRY_DELAY_MS = 1_000;
-/** Mobile profile (ADR 0009): CPU slowdown and a "fast 4G"-like network. */
+/** Mobile profile (ADR 0012): CPU slowdown and a "fast 4G"-like network. */
 // Overridable per environment: a serverless vCPU is already slower than the
-// laptop the thresholds were calibrated on (ADR 0009).
+// laptop the thresholds were calibrated on (ADR 0012).
 const CPU_SLOWDOWN = Math.max(1, Number(process.env.AUDIT_CPU_SLOWDOWN) || 4);
 const MOBILE_4G = {
   download: (9 * 1024 * 1024) / 8, // ~9 Mbit/s in bytes/s
