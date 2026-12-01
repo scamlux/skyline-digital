@@ -1,6 +1,27 @@
 {
   "_comment": "Состояние SMM-машины, редакция 3 — карусели вместо видео, Instagram главный, LinkedIn с личного профиля владельца. Спецификация — docs/SMM-PLAN.md и docs/SMM-ANALYSIS-2026-09.md. Обновляет пятничная сверка, правила — docs/smm/QA.md.",
   "updated": "2026-09-04",
+  "last_weekly_check": {
+    "date": "2026-11-27",
+    "status": "ожидает данных владельца — цифры недели не внесены",
+    "metrics_entered": false,
+    "note": "Блоки week, followers, median_views и медианы форматов НЕ обновлялись: владелец не прислал цифры. Правило сверки запрещает проставлять их по ощущению. Вторая сверка подряд без данных; при этом публикаций, по которым можно было бы снять цифры, тоже нет.",
+    "verified_without_owner": {
+      "state_last_data_update": "2026-09-04 — 12 недель без обновления",
+      "content_plan_current_month": "отсутствует: последний план content-plan-2026-09.json, период 2026-09-07 — 2026-10-04, истёк 54 дня назад. Планов на октябрь, ноябрь и декабрь нет",
+      "queue_dir": "docs/smm/queue пуста с момента создания 2026-09-03 — 85 дней",
+      "playbook_last_weekly_entry": "2026-10-16 — единственная недельная запись за всю историю файла, 6 недель назад",
+      "git_last_commit_touching_smm": "2026-09-07 — 81 день назад; репозиторий при этом активен до 2026-11-10 (экспорт шаблонов, клиентский режим sites)",
+      "telegram_channel_bot": "TELEGRAM_CHANNEL_ID и TELEGRAM_CHANNEL_BOT_TOKEN заданы в Vercel Production (проверено 2026-12-01). Локально их нет — канал из dev не публикуется, в проде доступ есть; не хватает очереди постов",
+      "instagram_api": "НЕ настроен: INSTAGRAM_ACCESS_TOKEN и INSTAGRAM_BUSINESS_ID отсутствуют в обоих реальных env-файлах — публикация в IG через API крону тоже недоступна",
+      "cron_secret": "CRON_SECRET задан в Vercel Production (проверено 2026-12-01 через vercel env ls) — /api/cron/content защищён. Локально его нет, это нормально",
+      "prod_cron": "vercel.json: /api/cron/content, расписание 5 7 * * *; маршрут существует (src/app/api/cron/content/route.ts), но без доступов канала и IG публиковать ему нечем",
+      "meta_tokens": "tokens.meta_expires null, google_status not_created, last_refresh null — доступы не заводились",
+      "supabase_content_posts": "проверить не удалось: проект pxfvcxogjrhiwrbwqyvz отсутствует в подключённом аккаунте Supabase (в нём только contento и govbot)",
+      "meta_business_suite_queue": "глубину очереди без входа владельца проверить нельзя; вопрос пока не имеет смысла — ставить в очередь нечего"
+    },
+    "kill_rule_verdict": "решение перенесено: ни по одному формату нет трёх публикаций подряд (posts = 0 везде). Ни один формат не уходит в kill_list и ни один не становится winner"
+  },
   "phase": 0,
   "phase_name": "упаковка",
   "goal": {
