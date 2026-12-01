@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
-import { Unbounded, Golos_Text, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { routing } from "@/i18n/routing";
@@ -16,21 +16,29 @@ import {
 } from "@/lib/seo";
 import "../globals.css";
 
-const unbounded = Unbounded({
+// Шрифты лежат в репозитории (../fonts, OFL — см. ../fonts/LICENSES.json):
+// один переменный woff2 на семейство, latin + cyrillic. next/font/google качал их
+// на каждой сборке, и сборка на Vercel периодически падала внутри загрузчика —
+// сборке сеть больше не нужна. Веса и CSS-переменные те же.
+const unbounded = localFont({
+  src: "../fonts/Unbounded.woff2",
   variable: "--font-unbounded",
-  subsets: ["latin", "cyrillic"],
-  weight: ["400", "500", "600"],
+  weight: "400 600",
+  display: "swap",
 });
 
-const golos = Golos_Text({
+const golos = localFont({
+  src: "../fonts/GolosText.woff2",
   variable: "--font-golos",
-  subsets: ["latin", "cyrillic"],
+  weight: "400 900",
+  display: "swap",
 });
 
-const jetbrains = JetBrains_Mono({
+const jetbrains = localFont({
+  src: "../fonts/JetBrainsMono.woff2",
   variable: "--font-jetbrains",
-  subsets: ["latin", "cyrillic"],
-  weight: ["400", "500"],
+  weight: "400 500",
+  display: "swap",
 });
 
 export const viewport: Viewport = {

@@ -1,0 +1,61 @@
+{
+  "$note": "UI-шрифты лежат в репозитории, чтобы сборка не ходила в Google Fonts: next/font/google на Vercel (Turbopack, Next 16) периодически падал с «Can't resolve @vercel/turbopack-next/internal/font/google/font» / «next/font/google queries have exactly one entry» — 15 ошибок на превью PR #25, пересборка того же коммита проходила. Все три шрифта — SIL Open Font License 1.1 без Reserved Font Name; текст лицензии лежит рядом с каждым файлом, как требует OFL.",
+  "retrieved": "2026-12-01",
+  "source_repo": "https://github.com/google/fonts",
+  "source_commit": "3be84ecb1cb6f259e6766badc72d86fcb28f5232",
+  "subset_unicodes": {
+    "latin": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
+    "cyrillic": "U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116",
+    "cyrillic-ext": "U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F",
+    "currency": "U+20A0-20C0"
+  },
+  "known_gaps": "Как и в оригиналах с Google Fonts: в Unbounded и JetBrains Mono нет узбекских кириллических Ғ Қ Ҳ, в Golos Text и JetBrains Mono нет окины ʻ (U+02BB) — эти символы рендерятся системным фолбэком.",
+  "build": {
+    "tools": "fonttools 4.69.1 + brotli 1.2.1 (pip, open-source)",
+    "steps": [
+      "python -m fontTools.varLib.instancer <upstream.ttf> wght=<min>:<max> -o tmp.ttf   # только там, где указано axis_limits",
+      "python -m fontTools.subset tmp.ttf --unicodes=<latin,cyrillic,cyrillic-ext,currency> --layout-features='*' --flavor=woff2 --output-file=<file>"
+    ]
+  },
+  "fonts": [
+    {
+      "file": "Unbounded.woff2",
+      "family": "Unbounded",
+      "css_variable": "--font-unbounded",
+      "version": "1.701",
+      "license": "OFL-1.1",
+      "license_file": "OFL-Unbounded.txt",
+      "copyright": "Copyright 2022 The Unbounded Project Authors (https://github.com/googlefonts/unbounded)",
+      "upstream_path": "ofl/unbounded/Unbounded[wght].ttf",
+      "upstream_sha256": "323b511be380c8d474ef030686b71aedde501f8d9cd46da558b7c40454372c3f",
+      "axis_limits": "wght=400:600 (интерфейс использует 400, 500, 600)",
+      "sha256": "acca234024151386e8458283d992ec03b7617ab46e7cc18d6f173ca13646eab1"
+    },
+    {
+      "file": "GolosText.woff2",
+      "family": "Golos Text",
+      "css_variable": "--font-golos",
+      "version": "2.005",
+      "license": "OFL-1.1",
+      "license_file": "OFL-GolosText.txt",
+      "copyright": "Copyright 2021 The Golos Text Project Authors (https://github.com/paratype/Golos-Text)",
+      "upstream_path": "ofl/golostext/GolosText[wght].ttf",
+      "upstream_sha256": "7beaf350d662e9304e61f0781d90ff340ed013c04b2e56607a160db444be2a4c",
+      "axis_limits": "без ограничений — wght 400–900, как отдавал Google для Golos_Text() без weight",
+      "sha256": "05e991f84966536af13a53c198b96aff730680acff4bc3fca75d9cde8c75a7ce"
+    },
+    {
+      "file": "JetBrainsMono.woff2",
+      "family": "JetBrains Mono",
+      "css_variable": "--font-jetbrains",
+      "version": "2.211",
+      "license": "OFL-1.1",
+      "license_file": "OFL-JetBrainsMono.txt",
+      "copyright": "Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)",
+      "upstream_path": "ofl/jetbrainsmono/JetBrainsMono[wght].ttf",
+      "upstream_sha256": "48715a42ec242c21e9f02692891e147d022299a52e48d5e413e1a942193ffeda",
+      "axis_limits": "wght=400:500 (интерфейс использует 400 и 500)",
+      "sha256": "eaff214540b867c63e53838ba477a5520bf26d34f3e94329d09cec094603c817"
+    }
+  ]
+}
