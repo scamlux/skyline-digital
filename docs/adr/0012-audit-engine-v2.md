@@ -1,4 +1,4 @@
-# ADR 0009 — Движок аудита v2: SSRF-guard в браузере, ожидание DOMContentLoaded
+# ADR 0012 — Движок аудита v2: SSRF-guard в браузере, ожидание DOMContentLoaded
 
 **Статус:** принято · 2026-10-26
 

@@ -10,7 +10,7 @@ import type {
 
 /**
  * Deterministic, side-effect-free scorer — docs/TZ-AUDIT-ENGINE.md §5, v2 in
- * ADR 0009.
+ * ADR 0012.
  *
  * Each category is scored 0–100 on its own, then weighted into the total
  * (speed 30, conversion 25, mobile 20, seo 15, security 10). Findings carry
