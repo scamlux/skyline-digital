@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase/server";
-import { deleteAudit } from "../estimates/actions";
+import { deleteAudit } from "./actions";
 import { DeleteButton } from "../components/DeleteButton";
 import type { Finding } from "@/lib/audit/types";
 

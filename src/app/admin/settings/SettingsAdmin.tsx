@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { saveSetting, deleteSetting } from "../projects/actions";
+import { saveSetting, deleteSetting } from "./actions";
 
 export interface SettingRow {
   key: string;
