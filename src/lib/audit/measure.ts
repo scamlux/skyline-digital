@@ -25,7 +25,7 @@ import type {
 
 /**
  * measureSite — the single measurement path used by /audit and the radar
- * (docs/TZ-AUDIT-ENGINE.md §4). No Lighthouse: metrics come from CDP and an
+ * (docs/ARCHIVE.md п.3 (TZ-AUDIT-ENGINE в git-истории) §4). No Lighthouse: metrics come from CDP and an
  * in-page PerformanceObserver, under a mobile emulation.
  *
  * Engine 2 (ADR 0012):

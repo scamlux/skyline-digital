@@ -1,7 +1,7 @@
 import type { Company, Grade, ScoreResult, Signals, WebStatus } from "./types";
 
 /**
- * Deterministic scoring (docs/radar/IMPLEMENTATION.md).
+ * Deterministic scoring (docs/ARCHIVE.md п.5).
  *
  * Two layers, both pure (no network/clock/randomness → runs always agree):
  * 1. scoreValue — 100-point WEB-PRESENCE quality: website 40, email 20,

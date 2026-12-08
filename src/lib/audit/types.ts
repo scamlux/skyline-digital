@@ -1,5 +1,5 @@
 /**
- * Shared types for the audit engine — see docs/TZ-AUDIT-ENGINE.md §4–§5.
+ * Shared types for the audit engine — see docs/ARCHIVE.md п.3 (TZ-AUDIT-ENGINE в git-истории) §4–§5.
  *
  * One measurement shape is produced by `measureSite` and consumed by the
  * scorer, the /audit API, and the radar. No duplication of the metric contract.
