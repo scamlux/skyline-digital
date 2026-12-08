@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
+import { quotedPrice } from "@/lib/pricing/quote";
 import { estimateRequestSchema } from "@/lib/validation/estimate";
 import { computePricing } from "@/lib/pricing/engine";
 import { generateProposal, fallbackProposal } from "@/lib/ai/client";
+import type { StoredProposal } from "@/lib/ai/schema";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { generateToken } from "@/lib/utils";
 import { createLead, notifyNewLead, typeLabel } from "@/lib/leads";
@@ -10,9 +12,6 @@ import { verifyTurnstile } from "@/lib/turnstile";
 
 export const runtime = "nodejs";
 
-function midTotal(min: number, max: number): number {
-  return Math.round((min + max) / 2 / 50) * 50;
-}
 
 export async function POST(request: Request) {
   if (!(await rateLimit(`estimate:${clientIp(request)}`))) {
@@ -44,7 +43,7 @@ export async function POST(request: Request) {
 
   // 1. Deterministic price — the single source of truth.
   const pricing = computePricing(configuration);
-  const price = midTotal(pricing.totalMin, pricing.totalMax);
+  const price = quotedPrice(pricing);
 
   const supabase = getSupabaseAdmin();
 
@@ -83,12 +82,13 @@ export async function POST(request: Request) {
   // 4. AI proposal (price/timeline overwritten with engine values inside).
   //    On AI failure, fall back to a deterministic template so the estimate is
   //    still issued (spec §8) — the numbers come from the pricing engine either way.
-  let proposal;
+  // aiSource пишется в ai_result — админка показывает, где текст шаблонный.
+  let proposal: StoredProposal;
   try {
-    proposal = await generateProposal({ configuration, info, pricing });
-  } catch {
-    console.error("[estimate] AI proposal generation failed — using template fallback");
-    proposal = fallbackProposal({ configuration, info, pricing });
+    proposal = { ...(await generateProposal({ configuration, info, pricing })), aiSource: "model" };
+  } catch (err) {
+    console.error("[estimate] AI proposal generation failed — using template fallback:", String(err));
+    proposal = { ...fallbackProposal({ configuration, info, pricing }), aiSource: "fallback" };
   }
 
   // 5. Enrich lead with the AI summary, then store the estimate.

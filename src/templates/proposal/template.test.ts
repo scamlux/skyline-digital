@@ -70,4 +70,30 @@ describe("renderProposalHtml — строгий по-слайдовый шабл
     // Дефолтные процессные шаги подставлены (слайд 4 не падает).
     expect(html).toContain("Путь клиента");
   });
+
+  it("слайд 7: рыночная таблица команды и единая цена клиента", () => {
+    const html = renderProposalHtml({ fxRate: 12000, proposal: full, pricing, configuration: {
+      projectType: "website", features: [], addons: [], urgency: "normal",
+    }, meta });
+    const slide7 = html.slice(html.indexOf("Сумма проекта"), html.indexOf("График оплаты"));
+    // Таблица «сотрудник · загрузка · месяцы · ставка · сумма» (§9), а не наши часы.
+    expect(slide7).toContain("Сотрудник");
+    expect(slide7).toContain("Разработчик");
+    expect(slide7).toContain("Контент-менеджер");
+    expect(slide7).not.toContain("$/ч");
+    // «ВАША ЦЕНА» — та же цифра, что в заявке и Telegram: середина вилки до $50.
+    const quote = Math.round((pricing.totalMin + pricing.totalMax) / 2 / 50) * 50;
+    expect(slide7).toContain(`$${quote.toLocaleString("en-US")}`);
+  });
+
+  it("слайд 6: этапы не выходят за срок проекта, сноска склоняет «неделя»", () => {
+    const html = renderProposalHtml({ fxRate: 12000, proposal: full, pricing, configuration: {
+      projectType: "website", features: [], addons: [], urgency: "normal",
+    }, meta });
+    const w = pricing.estimatedWeeks;
+    expect(html).not.toMatch(new RegExp(`${w + 1}\\s*неделя`));
+    expect(html).not.toContain("1–2 неделя");
+    expect(html).toMatch(/Срок всего проекта — \d+ недел[яиь]/);
+  });
 });
+

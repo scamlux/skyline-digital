@@ -38,8 +38,8 @@ const SYSTEM = `Ты — редактор портфолио веб-студии
 async function fetchPageText(url: string): Promise<string> {
   try {
     const res = await withAiGuards(
-      () => fetch(url, { headers: { "user-agent": "SkylineBot/1.0" } }),
-      8000,
+      (signal) => fetch(url, { headers: { "user-agent": "SkylineBot/1.0" }, signal }),
+      { timeoutMs: 8000 },
     );
     if (!res.ok) return "";
     const html = await res.text();
@@ -66,7 +66,7 @@ export async function parseProjectPrefill(input: {
   const pageText = input.url ? await fetchPageText(input.url) : "";
   const started = Date.now();
   try {
-    const completion = await withAiGuards(() =>
+    const completion = await withAiGuards((signal) =>
       getClient().chat.completions.parse({
         model: MODEL,
         messages: [
@@ -84,7 +84,7 @@ ${pageText ? `Текст живой страницы:\n"""${pageText}"""` : ""}`
         ],
         response_format: zodResponseFormat(projectPrefillSchema, "project_prefill"),
         temperature: 0.5,
-      }),
+      }, { signal, maxRetries: 0 }),
     );
     void logAiCall({
       touchpoint: "project_prefill",

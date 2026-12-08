@@ -436,6 +436,7 @@
     "result": {
       "eyebrow": "Ваша смета",
       "investment": "Оценка бюджета",
+      "quote": "Цена в КП: {price}",
       "timeline": "Сроки",
       "weeksShort": "недель",
       "summary": "О проекте",

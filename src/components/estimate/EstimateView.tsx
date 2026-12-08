@@ -6,6 +6,7 @@ import { ROLE_LABELS } from "@/lib/pricing/roles";
 import type { Proposal } from "@/lib/ai/schema";
 import { formatUsd } from "@/lib/utils";
 import { ProposalDownloadGate } from "@/components/estimate/ProposalDownloadGate";
+import { quotedPrice } from "@/lib/pricing/quote";
 
 async function fetchEstimate(token: string) {
   if (!isSupabaseConfigured()) return null;
@@ -70,6 +71,9 @@ export async function EstimateView({ token, wrapper: Wrapper = "main" }: { token
               </p>
               <p className="font-display mt-2 text-2xl md:text-3xl">
                 {formatUsd(pricing.totalMin)} – {formatUsd(pricing.totalMax)}
+              </p>
+              <p className="mt-1 font-mono text-xs text-mist">
+                {tr("quote", { price: formatUsd(quotedPrice(pricing)) })}
               </p>
             </div>
             <div>

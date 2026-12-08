@@ -28,11 +28,12 @@ export async function generateProposal(input: {
   pricing: PricingResult;
 }): Promise<Proposal> {
   const { withAiGuards, logAiCall, enforceEngineNumbers } = await import("./observability");
-  const client = getClient();
   const started = Date.now();
 
   try {
-    const completion = await withAiGuards(() =>
+    // Внутри try: без ключа вызов тоже попадёт в ai_calls как ошибка.
+    const client = getClient();
+    const completion = await withAiGuards((signal) =>
       client.chat.completions.parse({
         model: MODEL,
         messages: [
@@ -41,7 +42,7 @@ export async function generateProposal(input: {
         ],
         response_format: zodResponseFormat(proposalSchema, "proposal"),
         temperature: 0.4,
-      }),
+      }, { signal, maxRetries: 0 }),
     );
     void logAiCall({
       touchpoint: "proposal",

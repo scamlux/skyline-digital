@@ -17,6 +17,7 @@ import { cn, formatUsd, roundMoney } from "@/lib/utils";
 import { getLeadContext } from "@/lib/leadContext";
 import { SunProgress } from "./SunProgress";
 import { ProposalDownloadGate } from "@/components/estimate/ProposalDownloadGate";
+import { quotedPrice } from "@/lib/pricing/quote";
 import {
   TurnstileWidget,
   resetTurnstile,
@@ -517,6 +518,9 @@ function ResultView({ result }: { result: EstimateResponse }) {
           </p>
           <p className="font-display mt-2 text-2xl md:text-3xl">
             {formatUsd(pricing.totalMin)} – {formatUsd(pricing.totalMax)}
+          </p>
+          <p className="mt-1 font-mono text-xs text-mist">
+            {t("quote", { price: formatUsd(quotedPrice(pricing)) })}
           </p>
         </div>
         <div className="rounded-xl border border-line-night bg-night-deep p-6">
