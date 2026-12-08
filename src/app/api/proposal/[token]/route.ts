@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { quotedPrice } from "@/lib/pricing/quote";
+import { DEFAULT_FX_RATE, quotedPrice } from "@/lib/pricing/quote";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -154,7 +154,9 @@ export async function POST(
       month: "long",
       year: "numeric",
     });
-    const fxRate = await getSetting<number>("fx_rate", 12000);
+    // Курс из сметы; у смет до 2026-12 его нет — берём текущий из настроек.
+    const fxRate =
+      est.pricing_result.fxRate ?? (await getSetting<number>("fx_rate", DEFAULT_FX_RATE));
     const designCase = pickCase(await getProjects(), est.configuration?.projectType);
     const designImage = designCase
       ? designCase.image.startsWith("http")

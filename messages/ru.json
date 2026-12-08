@@ -437,6 +437,7 @@
       "eyebrow": "Ваша смета",
       "investment": "Оценка бюджета",
       "quote": "Цена в КП: {price}",
+      "quoteUzs": "Цена в КП: {price} ≈ {uzs} сум",
       "timeline": "Сроки",
       "weeksShort": "недель",
       "summary": "О проекте",

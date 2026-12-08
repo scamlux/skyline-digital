@@ -57,6 +57,8 @@ export interface PricingResult {
    * команда на рынке делает ту же работу за обычный срок. Нет у смет до 2026-12.
    */
   baseWeeks?: number;
+  /** Курс сум за $1 на момент сметы (§6/§7). Кладёт API сметы, не движок. */
+  fxRate?: number;
   /** True when the configuration carries a non-empty free-text "Другое" note. */
   hasCustom: boolean;
 }

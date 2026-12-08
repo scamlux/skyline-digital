@@ -1,4 +1,5 @@
 import { priceFigures, stageWeekLabels, weeksPhrase } from "./numbers";
+import { DEFAULT_FX_RATE } from "@/lib/pricing/quote";
 import type { Proposal } from "@/lib/ai/schema";
 import type { PricingResult, ProjectConfiguration } from "@/lib/pricing/types";
 import { CONTACTS, CONTACT_LINKS, telegramHandle } from "@/lib/contact";
@@ -52,7 +53,6 @@ const C = {
   night: "#1A2238",
 };
 
-const FX_RATE = 12_000; // сум за $1 — справочный курс
 
 const FEATURE_LABELS: Record<string, string> = (
   ruMessages as { calc: { features: Record<string, string> } }
@@ -266,7 +266,7 @@ function normalizeProposal(p: Proposal): Proposal {
 }
 
 export function renderProposalHtml(input: ProposalRenderInput): string {
-  const FX = input.fxRate && input.fxRate > 0 ? input.fxRate : FX_RATE;
+  const FX = input.fxRate && input.fxRate > 0 ? input.fxRate : DEFAULT_FX_RATE;
   const { pricing, configuration, meta } = input;
   // Нормализация: сметы, выданные до строгого по-слайдового шаблона, хранят
   // ai_result в старой схеме (без infraNarrative/processSteps/…). Заполняем
