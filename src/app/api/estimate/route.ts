@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { quotedPrice } from "@/lib/pricing/quote";
 import { estimateRequestSchema } from "@/lib/validation/estimate";
 import { computePricing } from "@/lib/pricing/engine";
 import { generateProposal, fallbackProposal } from "@/lib/ai/client";
@@ -10,9 +11,6 @@ import { verifyTurnstile } from "@/lib/turnstile";
 
 export const runtime = "nodejs";
 
-function midTotal(min: number, max: number): number {
-  return Math.round((min + max) / 2 / 50) * 50;
-}
 
 export async function POST(request: Request) {
   if (!(await rateLimit(`estimate:${clientIp(request)}`))) {
@@ -44,7 +42,7 @@ export async function POST(request: Request) {
 
   // 1. Deterministic price — the single source of truth.
   const pricing = computePricing(configuration);
-  const price = midTotal(pricing.totalMin, pricing.totalMax);
+  const price = quotedPrice(pricing);
 
   const supabase = getSupabaseAdmin();
 

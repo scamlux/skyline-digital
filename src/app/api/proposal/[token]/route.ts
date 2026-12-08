@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { quotedPrice } from "@/lib/pricing/quote";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { renderProposalHtml } from "@/templates/proposal/template";
@@ -52,9 +53,6 @@ interface EstimateJoined {
   leads: LeadRow | null;
 }
 
-function midTotal(min: number, max: number): number {
-  return Math.round((min + max) / 2 / 50) * 50;
-}
 
 export async function GET(
   request: Request,
@@ -121,7 +119,7 @@ export async function GET(
   }
 
   const lead = est.leads;
-  const price = midTotal(est.pricing_result.totalMin, est.pricing_result.totalMax);
+  const price = quotedPrice(est.pricing_result);
 
   // 1. Render the PDF.
   let pdf: Uint8Array;
