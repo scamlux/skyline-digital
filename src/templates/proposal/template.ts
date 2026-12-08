@@ -593,7 +593,7 @@ export function renderProposalHtml(input: ProposalRenderInput): string {
       }</div>
     </div>
   </div>
-  <div class="footnote">Вилка сметы: ${usd(pricing.totalMin)}–${usd(pricing.totalMax)}; «Ваша цена» — её середина, та же сумма, что на странице сметы.${hasUrgency ? " · Включает срочный запуск (+35%)." : ""} · Хостинг, домен и SSL на первый год включены.${hasCustom ? " · Пункт «Другое» оценивается индивидуально и в сумму выше не входит." : ""}</div>
+  <div class="footnote">Вилка сметы: ${usd(pricing.totalMin)}–${usd(pricing.totalMax)}; «Ваша цена» — её середина, та же сумма указана на странице сметы.${hasUrgency ? " · Включает срочный запуск (+35%)." : ""} · Хостинг, домен и SSL на первый год включены.${hasCustom ? " · Пункт «Другое» оценивается индивидуально и в сумму выше не входит." : ""}</div>
   ${logo}${pageNo(7)}
 </section>
 
