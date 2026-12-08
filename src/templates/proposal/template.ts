@@ -1,4 +1,5 @@
-import { priceFigures, stageWeekLabels, weeksPhrase } from "./numbers";
+import { AFTER_LAUNCH, priceFigures, stageWeekLabels, weeksPhrase } from "./numbers";
+import { DEFAULT_FX_RATE } from "@/lib/pricing/quote";
 import type { Proposal } from "@/lib/ai/schema";
 import type { PricingResult, ProjectConfiguration } from "@/lib/pricing/types";
 import { CONTACTS, CONTACT_LINKS, telegramHandle } from "@/lib/contact";
@@ -52,7 +53,6 @@ const C = {
   night: "#1A2238",
 };
 
-const FX_RATE = 12_000; // сум за $1 — справочный курс
 
 const FEATURE_LABELS: Record<string, string> = (
   ruMessages as { calc: { features: Record<string, string> } }
@@ -135,7 +135,7 @@ function techApproach(cfg: ProjectConfiguration, aiStack: string[]) {
 
   const stack: string[] = ["Next.js / React", "TypeScript", "Tailwind CSS", "PostgreSQL"];
   if (cfg.projectType === "ai" || f.has("rag") || f.has("knowledgeBase"))
-    stack.push("AI (Anthropic API)");
+    stack.push("AI-модель (OpenAI / Claude API)");
   if (f.has("ecommerce") || f.has("payment") || f.has("payments"))
     stack.push("Онлайн-оплата (Payme / Click)");
   if (f.has("crmIntegration")) stack.push("Интеграция с CRM");
@@ -266,7 +266,7 @@ function normalizeProposal(p: Proposal): Proposal {
 }
 
 export function renderProposalHtml(input: ProposalRenderInput): string {
-  const FX = input.fxRate && input.fxRate > 0 ? input.fxRate : FX_RATE;
+  const FX = input.fxRate && input.fxRate > 0 ? input.fxRate : DEFAULT_FX_RATE;
   const { pricing, configuration, meta } = input;
   // Нормализация: сметы, выданные до строгого по-слайдового шаблона, хранят
   // ai_result в старой схеме (без infraNarrative/processSteps/…). Заполняем
@@ -577,6 +577,11 @@ export function renderProposalHtml(input: ProposalRenderInput): string {
         <tr><td>${esc(r.role)}</td><td>${Math.round(r.load * 100)} %</td><td>${r.months.toLocaleString("ru-RU")}</td><td>${uzs(r.rate)}</td><td>${uzs(r.sum)}</td></tr>`,
           )
           .join("")}
+        ${
+          market.urgencyPremium > 0
+            ? `<tr><td colspan="4">Срочный запуск (+35%):</td><td>+${uzs(market.urgencyPremium)}</td></tr>`
+            : ""
+        }
         <tr class="market-total"><td colspan="4">Рыночная оценка команды:</td><td>${uzs(market.total)}</td></tr>
       </table>
     </div>
@@ -608,8 +613,8 @@ export function renderProposalHtml(input: ProposalRenderInput): string {
     <table class="totals">
       <tr><td>Сумма проекта (USD):</td><td>${usd(total)}</td></tr>
       <tr><td>Итого (UZS):</td><td>${uzs(totalUzs)}</td></tr>
-      <tr><td class="muted">Со второго года:</td><td>$180 / год</td></tr>
-      <tr><td class="muted">Правки после запуска:</td><td>от $15</td></tr>
+      <tr><td class="muted">Со второго года:</td><td>${usd(AFTER_LAUNCH.yearlyFromSecondYearUsd)} / год</td></tr>
+      <tr><td class="muted">Правки после запуска:</td><td>от ${usd(AFTER_LAUNCH.editFromUsd)}</td></tr>
     </table>
   </div>
   <div class="footnote">Оплата в сумах по курсу на день платежа (в расчёте — ${uzs(FX)}). Второй платёж — после запуска и подписания акта.</div>

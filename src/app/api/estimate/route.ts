@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { quotedPrice } from "@/lib/pricing/quote";
+import { DEFAULT_FX_RATE, quotedPrice } from "@/lib/pricing/quote";
+import { getSetting } from "@/lib/portfolio";
 import { estimateRequestSchema } from "@/lib/validation/estimate";
 import { computePricing } from "@/lib/pricing/engine";
 import { generateProposal, fallbackProposal } from "@/lib/ai/client";
@@ -42,7 +43,9 @@ export async function POST(request: Request) {
   const { configuration, info, context } = parsed.data;
 
   // 1. Deterministic price — the single source of truth.
-  const pricing = computePricing(configuration);
+  // Курс фиксируется в смете: смена курса в админке не меняет выданные КП.
+  const fxRate = await getSetting<number>("fx_rate", DEFAULT_FX_RATE);
+  const pricing = { ...computePricing(configuration), fxRate };
   const price = quotedPrice(pricing);
 
   const supabase = getSupabaseAdmin();

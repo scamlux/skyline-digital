@@ -79,6 +79,7 @@ export function computePricing(config: ProjectConfiguration): PricingResult {
   // keeps whole weeks and matches the spec's stated rounding operator.
   const laborHours = totals.dev + totals.design + totals.qa;
   const laborWeeks = Math.ceil(laborHours / 28);
+  const baseWeeks = Math.max(1, laborWeeks);
   const estimatedWeeks = Math.max(
     1,
     config.urgency === "urgent" ? Math.ceil(laborWeeks * 0.7) : laborWeeks,
@@ -94,6 +95,7 @@ export function computePricing(config: ProjectConfiguration): PricingResult {
     totalMin,
     totalMax,
     estimatedWeeks,
+    baseWeeks,
     hasCustom,
   };
 }
