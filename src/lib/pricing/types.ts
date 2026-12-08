@@ -52,6 +52,11 @@ export interface PricingResult {
   totalMin: number;
   totalMax: number;
   estimatedWeeks: number;
+  /**
+   * Срок в обычном темпе (без сжатия за срочность). Нужен рыночному якорю КП:
+   * команда на рынке делает ту же работу за обычный срок. Нет у смет до 2026-12.
+   */
+  baseWeeks?: number;
   /** True when the configuration carries a non-empty free-text "Другое" note. */
   hasCustom: boolean;
 }

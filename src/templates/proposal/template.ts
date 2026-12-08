@@ -577,6 +577,11 @@ export function renderProposalHtml(input: ProposalRenderInput): string {
         <tr><td>${esc(r.role)}</td><td>${Math.round(r.load * 100)} %</td><td>${r.months.toLocaleString("ru-RU")}</td><td>${uzs(r.rate)}</td><td>${uzs(r.sum)}</td></tr>`,
           )
           .join("")}
+        ${
+          market.urgencyPremium > 0
+            ? `<tr><td colspan="4">Срочный запуск (+35%):</td><td>+${uzs(market.urgencyPremium)}</td></tr>`
+            : ""
+        }
         <tr class="market-total"><td colspan="4">Рыночная оценка команды:</td><td>${uzs(market.total)}</td></tr>
       </table>
     </div>

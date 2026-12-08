@@ -1,5 +1,6 @@
 import { quotedPrice } from "@/lib/pricing/quote";
 import type { PricingResult } from "@/lib/pricing/types";
+import { urgencyMultipliers } from "@/lib/pricing/rules";
 
 /**
  * Чистые расчёты для PDF-КП: подписи недель, рыночная оценка (§9, слайд 7),
@@ -31,6 +32,8 @@ export interface MarketRow {
 
 export interface MarketEstimate {
   rows: MarketRow[];
+  /** Надбавка за срочный запуск у рыночной команды, сум (0 — обычный темп). */
+  urgencyPremium: number;
   total: number;
   months: number;
 }
@@ -62,8 +65,12 @@ export function stageWeekLabels(weeks: number): string[] {
   });
 }
 
-/** Сколько стоил бы проект командой из шести человек по ставкам Ташкента. */
-export function marketEstimate(weeks: number): MarketEstimate {
+/**
+ * Сколько стоил бы проект командой из шести человек по ставкам Ташкента.
+ * `weeks` — обычный темп; `urgent` добавляет рынку ту же надбавку, что берём мы,
+ * чтобы сравнение было честным (срочность не делает рынок дешевле).
+ */
+export function marketEstimate(weeks: number, urgent = false): MarketEstimate {
   const months = Math.max(1, Math.round((weeks / WEEKS_PER_MONTH) * 10) / 10);
   const rows = MARKET_TEAM.map((m) => ({
     role: m.role,
@@ -72,7 +79,9 @@ export function marketEstimate(weeks: number): MarketEstimate {
     months,
     sum: Math.round(m.rate * m.load * months),
   }));
-  return { rows, total: rows.reduce((s, r) => s + r.sum, 0), months };
+  const base = rows.reduce((s, r) => s + r.sum, 0);
+  const urgencyPremium = urgent ? Math.round(base * (urgencyMultipliers.urgent - 1)) : 0;
+  return { rows, urgencyPremium, total: base + urgencyPremium, months };
 }
 
 export interface PriceFigures {
@@ -88,12 +97,14 @@ export interface PriceFigures {
 }
 
 export function priceFigures(
-  pricing: Pick<PricingResult, "totalMin" | "totalMax" | "estimatedWeeks">,
+  pricing: Pick<PricingResult, "totalMin" | "totalMax" | "estimatedWeeks"> &
+    Partial<Pick<PricingResult, "baseWeeks" | "urgencyAmount">>,
   fxRate: number,
 ): PriceFigures {
   const quote = quotedPrice(pricing);
   const quoteUzs = quote * fxRate;
-  const market = marketEstimate(pricing.estimatedWeeks);
+  const urgent = (pricing.urgencyAmount ?? 0) > 0;
+  const market = marketEstimate(pricing.baseWeeks ?? pricing.estimatedWeeks, urgent);
   const savingPct = Math.max(0, Math.round((1 - quoteUzs / market.total) * 100));
   const prepay = Math.round(quote / 2 / PAYMENT_STEP_USD) * PAYMENT_STEP_USD;
   return {
