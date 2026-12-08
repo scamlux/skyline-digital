@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { quotedPrice } from "@/lib/pricing/quote";
+import { rateLimit, clientIp } from "@/lib/rate-limit";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { renderProposalHtml } from "@/templates/proposal/template";
@@ -54,19 +55,43 @@ interface EstimateJoined {
 }
 
 
-export async function GET(
+/**
+ * Скачивание меняет данные (телефон лида, запись КП) и запускает Chrome,
+ * поэтому только POST: GET-ссылку могли бы дёрнуть превью мессенджеров и боты.
+ */
+export async function GET(): Promise<NextResponse> {
+  return NextResponse.json({ error: "method_not_allowed" }, { status: 405, headers: { Allow: "POST" } });
+}
+
+const PHONE_UZ = /^\+998\d{9}$/;
+/** PDF — тяжёлая операция: не больше 5 генераций за 10 минут с одного IP. */
+const PROPOSAL_RATE = { limit: 5, windowMs: 10 * 60_000 };
+
+async function readPhone(request: Request): Promise<string | null> {
+  try {
+    const body = (await request.json()) as { phone?: unknown };
+    return typeof body.phone === "string" && PHONE_UZ.test(body.phone) ? body.phone : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function POST(
   request: Request,
   { params }: { params: Promise<{ token: string }> },
 ) {
   const { token } = await params;
-  const supabase = getSupabaseAdmin();
 
   // Phone gate: the КП download requires a valid UZ phone (collected by the
   // masked input on the estimate page / wizard). Stored on the lead below.
-  const phone = new URL(request.url).searchParams.get("phone") ?? "";
-  if (!/^\+998\d{9}$/.test(phone)) {
+  const phone = await readPhone(request);
+  if (!phone) {
     return NextResponse.json({ error: "phone_required" }, { status: 400 });
   }
+  if (!(await rateLimit(`proposal:${clientIp(request)}`, PROPOSAL_RATE))) {
+    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  }
+  const supabase = getSupabaseAdmin();
 
   // Load the estimate + its lead.
   let est: EstimateJoined;
@@ -111,7 +136,7 @@ export async function GET(
       // the deterministic `<token>.pdf` path.
       const path = row.file_path ?? `${token}.pdf`;
       const signed = await signDownloadUrl(supabase, path, `proposal-${token}.pdf`);
-      if (signed) return NextResponse.redirect(signed, 302);
+      if (signed) return NextResponse.redirect(signed, 303);
       console.warn("[proposal] could not sign existing PDF — regenerating");
     }
   } catch (err) {
@@ -264,7 +289,7 @@ export async function GET(
   }
 
   // 5. Send the user to the signed URL (or stream the PDF if signing failed).
-  return fileUrl ? NextResponse.redirect(fileUrl, 302) : pdfResponse(pdf, filename);
+  return fileUrl ? NextResponse.redirect(fileUrl, 303) : pdfResponse(pdf, filename);
 }
 
 function pdfResponse(pdf: Uint8Array, filename: string): NextResponse {
