@@ -16,7 +16,7 @@ const generateProposal = vi.fn();
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: async () => true, clientIp: () => "1.2.3.4" }));
 vi.mock("@/lib/turnstile", () => ({ verifyTurnstile: async () => ({ ok: true }) }));
 vi.mock("@/lib/supabase/server", () => ({ getSupabaseAdmin: () => db }));
-vi.mock("@/lib/portfolio", () => ({ getSetting: async (_k: string, _fb: number) => 12_650 }));
+vi.mock("@/lib/portfolio", () => ({ getSetting: async () => 12_650 }));
 vi.mock("@/lib/leads", () => ({ createLead, notifyNewLead: async () => undefined, typeLabel: () => "Сайт" }));
 vi.mock("@/lib/ai/client", async () => {
   const fallback = { projectTitle: "Шаблон", summary: "шаблон" };
