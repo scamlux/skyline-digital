@@ -42,3 +42,9 @@ export const proposalSchema = z.object({
 });
 
 export type Proposal = z.infer<typeof proposalSchema>;
+
+/** Кто написал текст КП: модель или шаблон-фолбэк (§8). */
+export type AiSource = "model" | "fallback";
+
+/** То, что лежит в estimates.ai_result: КП + пометка источника текста. */
+export type StoredProposal = Proposal & { aiSource?: AiSource };

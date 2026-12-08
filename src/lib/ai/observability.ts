@@ -54,17 +54,54 @@ export async function logAiCall(entry: {
   }
 }
 
-/** 30с таймаут + один ретрай с бэкоффом 2с (§8). */
-export async function withAiGuards<T>(fn: () => Promise<T>, timeoutMs = 30_000): Promise<T> {
-  const attempt = () =>
-    Promise.race<T>([
-      fn(),
-      new Promise<never>((_, rej) => setTimeout(() => rej(new Error("ai timeout 30s")), timeoutMs)),
-    ]);
+const DEFAULT_TIMEOUT_MS = 20_000;
+const DEFAULT_BACKOFF_MS = 1_000;
+const TIMEOUT_MESSAGE = "ai timeout";
+
+/**
+ * Повторять ли запрос. Нет — если ключа нет, он неверный или кончились
+ * кредиты (429 insufficient_quota): повтор только удвоит ожидание клиента.
+ * Таймаут тоже не повторяем — второй такой же ждать нельзя.
+ */
+export function isRetryableAiError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  if (err.message.startsWith(TIMEOUT_MESSAGE) || err.message.includes("not configured")) return false;
+  const { status, code } = err as Error & { status?: number; code?: string };
+  if (status === 429) return code !== "insufficient_quota";
+  if (typeof status === "number") return status >= 500;
+  return err.name === "APIConnectionError" || err.name === "APIConnectionTimeoutError";
+}
+
+/**
+ * Таймаут с отменой запроса (AbortSignal) + один ретрай только для временных
+ * сбоев (§8). Худший случай ≈ 2 × timeout + backoff вместо прежних ~62 с.
+ */
+export async function withAiGuards<T>(
+  fn: (signal: AbortSignal) => Promise<T>,
+  { timeoutMs = DEFAULT_TIMEOUT_MS, backoffMs = DEFAULT_BACKOFF_MS }: { timeoutMs?: number; backoffMs?: number } = {},
+): Promise<T> {
+  const attempt = async (): Promise<T> => {
+    const ctrl = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, rej) => {
+      timer = setTimeout(() => {
+        // Сначала отклоняем таймаутом, потом отменяем запрос — так race
+        // отдаёт понятную ошибку «timeout», а не «aborted» от SDK.
+        rej(new Error(`${TIMEOUT_MESSAGE} ${timeoutMs}ms`));
+        ctrl.abort();
+      }, timeoutMs);
+    });
+    try {
+      return await Promise.race([fn(ctrl.signal), timeout]);
+    } finally {
+      clearTimeout(timer);
+    }
+  };
   try {
     return await attempt();
-  } catch {
-    await new Promise((r) => setTimeout(r, 2000));
+  } catch (err) {
+    if (!isRetryableAiError(err)) throw err;
+    await new Promise((r) => setTimeout(r, backoffMs));
     return attempt();
   }
 }

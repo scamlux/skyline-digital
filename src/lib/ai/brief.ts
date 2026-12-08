@@ -42,7 +42,7 @@ export async function parseBrief(input: {
 
   const started = Date.now();
   try {
-    const completion = await withAiGuards(() =>
+    const completion = await withAiGuards((signal) =>
       getClient().chat.completions.parse({
         model: MODEL,
         messages: [
@@ -58,7 +58,7 @@ export async function parseBrief(input: {
         ],
         response_format: zodResponseFormat(briefSchema, "brief"),
         temperature: 0.3,
-      }),
+      }, { signal, maxRetries: 0 }),
     );
     void logAiCall({
       touchpoint: "brief",
