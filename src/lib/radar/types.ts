@@ -33,7 +33,7 @@ export const RADAR_SOURCES: RadarSource[] = [
 
 /**
  * Web-presence signals — inputs to the deterministic 100-point score
- * (docs/radar/IMPLEMENTATION.md): website 40, email 20, social 15,
+ * (docs/ARCHIVE.md п.5): website 40, email 20, social 15,
  * cta/analytics 10, domain-age≥2y 10, https 5.
  */
 export interface Signals {

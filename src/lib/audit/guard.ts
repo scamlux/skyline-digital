@@ -2,7 +2,7 @@ import { lookup as dnsLookup } from "node:dns/promises";
 import net from "node:net";
 
 /**
- * SSRF guard for the audit engine — see docs/TZ-AUDIT-ENGINE.md §3.
+ * SSRF guard for the audit engine — see docs/ARCHIVE.md п.3 (TZ-AUDIT-ENGINE в git-истории) §3.
  *
  * `/audit` (and the radar) make OUR server fetch a URL supplied by an untrusted
  * caller. Without this guard an attacker can point us at the cloud metadata
