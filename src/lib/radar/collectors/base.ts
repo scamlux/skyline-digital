@@ -18,7 +18,7 @@ export interface CollectorConfig {
  * Base collector: robots.txt gating, adaptive rate limiting (honours the larger
  * of the configured floor and robots Crawl-delay), logging, and error
  * isolation — a throwing `collect` becomes an empty result with the error
- * recorded, never a crash (docs/adr/0002-radar-engine.md).
+ * recorded, never a crash (docs/ARCHIVE.md п.5).
  */
 export abstract class Collector {
   abstract readonly source: RadarSource;

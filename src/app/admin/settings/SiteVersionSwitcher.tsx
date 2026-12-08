@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { saveSetting } from "@/app/admin/projects/actions";
+import { saveSetting } from "./actions";
 import {
   BRAND_ACCENTS,
   BRAND_ACCENT_KEYS,

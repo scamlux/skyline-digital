@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { setFxRate } from "../projects/actions";
+import { setFxRate } from "./actions";
 
 export function FxEditor({ initial }: { initial: number }) {
   const [v, setV] = useState(String(initial));

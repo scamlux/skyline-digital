@@ -3,7 +3,7 @@ import type { Company, Grade, Industry, RadarSource, Region, Signals, WebStatus 
 import { normalizeCompanyName, SOURCE_RANK } from "./dedupe";
 
 /**
- * Idempotent persistence for radar leads (docs/adr/0002-radar-engine.md).
+ * Idempotent persistence for radar leads (docs/ARCHIVE.md п.5).
  *
  * The Supabase client is injected so the same code runs inside Next (admin,
  * via getSupabaseAdmin) and from the plain-node CLI (via getRadarDb). Upsert

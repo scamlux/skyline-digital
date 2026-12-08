@@ -2,7 +2,7 @@ import type { Company, RadarSource } from "./types";
 
 /**
  * Deduplication by phone (strong key) with a strict name+city fallback
- * (docs/radar/IMPLEMENTATION.md): phone match on the last 10 digits, else same
+ * (docs/ARCHIVE.md п.5): phone match on the last 10 digits, else same
  * normalised first word AND Levenshtein ≤ 1 AND ≤ 3 char length difference AND
  * (cities unknown or equal). Deliberately conservative — better a rare missed
  * merge than collapsing two different clinics.

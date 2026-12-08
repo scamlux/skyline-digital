@@ -70,5 +70,3 @@ kp_skyline.pdf
 /docs/prompts/
 
 # Фабрика постов: шрифты и рендер не коммитятся, они пересобираются
-/scripts/content/fonts/*.woff2
-/scripts/content/out/

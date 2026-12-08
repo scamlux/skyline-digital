@@ -72,7 +72,8 @@
 ## Мелкие отклонения КП ✅
 - [x] Слайд 3: превью дизайна вместо «понимания»; кремовый `#FFE4CC`; статусы чек-листа из данных — сделано 2026-09.
 
-## Управление постингом из /admin/content (ПРОМПТ-3)
+## Управление постингом из /admin/content (ПРОМПТ-3) — УДАЛЕНО 2026-12-07
+> Студия, крон `/api/cron/content`, `vercel.json` и workflow `content-cron.yml` удалены (ветка `chore/admin-cleanup-2026-12-07`): за 3 месяца ни одной публикации, контент Skyline ведёт contento. Таблицы `content_*` и бакет `content` в Supabase оставлены. Тикер cron-job.org владелец должен выключить. Пункты ниже — история.
 - [x] **1.1 Крон + TZ.** `vercel.json` cron `*/15`, `src/lib/content/tz.ts` (toTashkent/fromTashkent, UTC+5 без DST), исправлен `slice(0,16)` в page/Editor/calendar, `CRON_SECRET` в `.env.example`. Тесты tz — зелёные.
 - [x] **1.2 Диагностика площадок.** `diagnostics.ts` (предикаты для крона) + блок «Диагностика» вверху /admin/content.
 - [x] **1.3 Импорт плана.** import-plan.ts (маппинг по типам + идемпотентный upsert, не трогает approved/scheduled/published), кнопка «Импорт плана» + отчёт, scripts/content/import-plan.mjs (--dry). 16/16 постов валидны. Тесты — зелёные.
