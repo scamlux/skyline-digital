@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { quotedPrice } from "./quote";
+import { formatUzs, quotedPrice } from "./quote";
 
 describe("quotedPrice", () => {
   it("is the middle of the shown range, rounded to $50", () => {
@@ -14,3 +14,10 @@ describe("quotedPrice", () => {
     expect(q).toBeLessThanOrEqual(3000);
   });
 });
+
+describe("formatUzs", () => {
+  it("groups thousands with non-breaking spaces and drops tiyin", () => {
+    expect(formatUzs(12_650_000.4)).toBe("12\u00a0650\u00a0000");
+  });
+});
+

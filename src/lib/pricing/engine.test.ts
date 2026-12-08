@@ -55,4 +55,13 @@ describe("computePricing", () => {
     expect(p.hasCustom).toBe(true);
     expect(p.estimatedWeeks).toBeGreaterThanOrEqual(1);
   });
+
+  it("keeps the normal-pace weeks next to the compressed urgent timeline", () => {
+    const normal = computePricing({ projectType: "webApp", features: [], addons: [], urgency: "normal" });
+    const urgent = computePricing({ projectType: "webApp", features: [], addons: [], urgency: "urgent" });
+
+    expect(normal.baseWeeks).toBe(normal.estimatedWeeks);
+    expect(urgent.baseWeeks).toBe(normal.estimatedWeeks);
+  });
 });
+

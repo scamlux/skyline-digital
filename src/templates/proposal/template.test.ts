@@ -95,5 +95,16 @@ describe("renderProposalHtml — строгий по-слайдовый шабл
     expect(html).not.toContain("1–2 неделя");
     expect(html).toMatch(/Срок всего проекта — \d+ недел[яиь]/);
   });
+
+  it("слайд 7: у срочного проекта рынок тоже со срочностью, якорь «выгода» на месте", () => {
+    const urgentPricing = computePricing({ projectType: "webApp", features: [], addons: [], urgency: "urgent" });
+    const html = renderProposalHtml({ fxRate: 12650, proposal: full, pricing: urgentPricing, configuration: {
+      projectType: "webApp", features: [], addons: [], urgency: "urgent",
+    }, meta });
+    const slide7 = html.slice(html.indexOf("Сумма проекта"), html.indexOf("График оплаты"));
+
+    expect(slide7).toContain("Срочный запуск (+35%)");
+    expect(slide7).toContain("выгода");
+  });
 });
 

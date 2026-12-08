@@ -79,4 +79,21 @@ describe("priceFigures", () => {
     expect(pricey.savingPct).toBe(0);
     expect(pricey.showSaving).toBe(false);
   });
+
+  it("compares an urgent quote with an urgent market team at the normal pace", () => {
+    const base = { totalMin: 2500, totalMax: 3150, estimatedWeeks: 3 };
+    const urgent = priceFigures({ ...base, baseWeeks: 4, urgencyAmount: 700 }, 12_650);
+    const plain = marketEstimate(4);
+
+    expect(urgent.market.months).toBe(1);
+    expect(urgent.market.total).toBe(Math.round(plain.total * 1.35));
+    expect(urgent.showSaving).toBe(true);
+  });
+
+  it("falls back to the shown weeks for estimates saved before baseWeeks existed", () => {
+    const f = priceFigures({ totalMin: 900, totalMax: 1100, estimatedWeeks: 2 }, 12_000);
+
+    expect(f.market.total).toBe(marketEstimate(2).total);
+  });
 });
+

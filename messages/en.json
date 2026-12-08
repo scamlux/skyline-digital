@@ -437,6 +437,7 @@
       "eyebrow": "Your estimate",
       "investment": "Estimated investment",
       "quote": "Proposal price: {price}",
+      "quoteUzs": "Proposal price: {price} ≈ {uzs} UZS",
       "timeline": "Timeline",
       "weeksShort": "weeks",
       "summary": "Your project",
