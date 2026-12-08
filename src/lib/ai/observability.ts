@@ -1,4 +1,5 @@
 import "server-only";
+import { APIConnectionError } from "openai";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase/server";
 
 /**
@@ -54,7 +55,7 @@ export async function logAiCall(entry: {
   }
 }
 
-const DEFAULT_TIMEOUT_MS = 20_000;
+const DEFAULT_TIMEOUT_MS = 30_000; // §8
 const DEFAULT_BACKOFF_MS = 1_000;
 const TIMEOUT_MESSAGE = "ai timeout";
 
@@ -65,16 +66,17 @@ const TIMEOUT_MESSAGE = "ai timeout";
  */
 export function isRetryableAiError(err: unknown): boolean {
   if (!(err instanceof Error)) return false;
+  // Сеть: SDK не задаёт err.name, поэтому только instanceof (покрывает и timeout SDK).
+  if (err instanceof APIConnectionError) return true;
   if (err.message.startsWith(TIMEOUT_MESSAGE) || err.message.includes("not configured")) return false;
   const { status, code } = err as Error & { status?: number; code?: string };
   if (status === 429) return code !== "insufficient_quota";
-  if (typeof status === "number") return status >= 500;
-  return err.name === "APIConnectionError" || err.name === "APIConnectionTimeoutError";
+  return typeof status === "number" && status >= 500;
 }
 
 /**
  * Таймаут с отменой запроса (AbortSignal) + один ретрай только для временных
- * сбоев (§8). Худший случай ≈ 2 × timeout + backoff вместо прежних ~62 с.
+ * сбоев (§8). Таймаут не повторяем: худший случай ≈ 30 с (раньше ~62 с и ещё ретраи SDK).
  */
 export async function withAiGuards<T>(
   fn: (signal: AbortSignal) => Promise<T>,

@@ -8,10 +8,10 @@ export const dynamic = "force-dynamic";
 export default async function EstimatesPage() {
   if (!isSupabaseConfigured()) return <div className="p-8 text-gray-500">Supabase не настроен.</div>;
   const db = getSupabaseAdmin();
-  const { data, count } = await db
+  const { data, count, error } = await db
     .from("estimates")
     .select(
-      "id,token,project_type,pricing_result,ai_result,created_at,leads(lead_number,client_name),proposals(version,status,created_at)",
+      "id,token,project_type,pricing_result,ai_result,created_at,leads!estimates_lead_id_fkey(lead_number,client_name),proposals!proposals_estimate_id_fkey(version,status,created_at)",
       { count: "exact" },
     )
     .order("created_at", { ascending: false })
@@ -22,6 +22,9 @@ export default async function EstimatesPage() {
   return (
     <div className="p-8">
       <h1 className="mb-1 text-2xl font-bold text-gray-900">Сметы и КП</h1>
+      {error && (
+        <p className="mb-4 rounded bg-red-50 p-3 text-sm text-red-700">Не удалось загрузить сметы: {error.message}</p>
+      )}
       <p className="mb-6 text-sm text-gray-500">
         Всего смет: {count ?? 0} · последние 100
         {fallbackCount > 0 && (

@@ -4,6 +4,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ isSupabaseConfigured: () => false, getSupabaseAdmin: vi.fn() }));
 
 const { withAiGuards, isRetryableAiError } = await import("./observability");
+const { APIConnectionError, APIConnectionTimeoutError } = await import("openai");
 
 const apiError = (status: number, code?: string) => Object.assign(new Error(`status ${status}`), { status, code });
 
@@ -18,7 +19,8 @@ describe("isRetryableAiError", () => {
     expect(isRetryableAiError(apiError(429, "rate_limit_exceeded"))).toBe(true);
     expect(isRetryableAiError(apiError(500))).toBe(true);
     expect(isRetryableAiError(apiError(503))).toBe(true);
-    expect(isRetryableAiError(Object.assign(new Error("fetch failed"), { name: "APIConnectionError" }))).toBe(true);
+    expect(isRetryableAiError(new APIConnectionError({ message: "fetch failed" }))).toBe(true);
+    expect(isRetryableAiError(new APIConnectionTimeoutError())).toBe(true);
   });
 });
 
