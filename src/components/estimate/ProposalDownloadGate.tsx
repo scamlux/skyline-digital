@@ -19,7 +19,11 @@ export function ProposalDownloadGate({ token }: { token: string }) {
     setBusy(true);
     setError(false);
     try {
-      const res = await fetch(`/api/proposal/${token}?phone=${encodeURIComponent(phone)}`);
+      const res = await fetch(`/api/proposal/${token}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone }),
+      });
       if (!res.ok) throw new Error(String(res.status));
       const blob = await res.blob();
       const a = document.createElement("a");

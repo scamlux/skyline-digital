@@ -1,6 +1,6 @@
+import { priceFigures, stageWeekLabels, weeksPhrase } from "./numbers";
 import type { Proposal } from "@/lib/ai/schema";
 import type { PricingResult, ProjectConfiguration } from "@/lib/pricing/types";
-import { ROLE_LABELS } from "@/lib/pricing/roles";
 import { CONTACTS, CONTACT_LINKS, telegramHandle } from "@/lib/contact";
 import ruMessages from "../../../messages/ru.json";
 
@@ -52,16 +52,6 @@ const C = {
   night: "#1A2238",
 };
 
-/* ——— Tashkent market rates (сум/мес) — from the pricing brief ——— */
-const MARKET_TEAM = [
-  { role: "Проект-менеджер", rate: 15_000_000, load: 0.2 },
-  { role: "Разработчик", rate: 15_000_000, load: 1.0 },
-  { role: "Дизайнер", rate: 14_000_000, load: 0.3 },
-  { role: "Тестировщик", rate: 11_000_000, load: 0.25 },
-  { role: "DevOps", rate: 18_000_000, load: 0.15 },
-  { role: "Контент-менеджер", rate: 9_400_000, load: 0.25 },
-];
-
 const FX_RATE = 12_000; // сум за $1 — справочный курс
 
 const FEATURE_LABELS: Record<string, string> = (
@@ -87,10 +77,6 @@ const uzs = (n: number) =>
   Math.round(n)
     .toLocaleString("ru-RU")
     .replace(/ /g, " ");
-
-function midTotal(p: PricingResult): number {
-  return Math.round((p.totalMin + p.totalMax) / 2 / 50) * 50;
-}
 
 /**
  * Deterministic "infrastructure" rows built from the configuration. Framed
@@ -205,13 +191,7 @@ function clientChecklist(
 
 /** Split estimatedWeeks into 4 stage columns like the reference. */
 function stageColumns(pricing: PricingResult, proposal: Proposal) {
-  const w = Math.max(2, pricing.estimatedWeeks);
-  const q = w / 4;
-  const rng = (a: number, b: number) =>
-    Math.round(a) === Math.round(b)
-      ? `${Math.round(a)} неделя`
-      : `${Math.round(a)}–${Math.round(b)} неделя`;
-  const labels = [rng(1, q), rng(q, q * 2), rng(q * 2, q * 3), rng(q * 3, w)];
+  const labels = stageWeekLabels(pricing.estimatedWeeks);
   const defaults = [
     "Инициация, дизайн, сервер",
     "Разработка основных экранов",
@@ -224,18 +204,6 @@ function stageColumns(pricing: PricingResult, proposal: Proposal) {
   const phases = d.length === 4 ? d : defaults;
   const colors = ["#178E8E", "#9C34D0", "#F0913A", "#5CB85C"];
   return labels.map((label, i) => ({ label, text: phases[i], color: colors[i] }));
-}
-
-/** Market estimate table: months scale with project duration. */
-function marketTable(pricing: PricingResult) {
-  const months = Math.max(1, Math.round((pricing.estimatedWeeks / 4) * 10) / 10);
-  const rows = MARKET_TEAM.map((m) => ({
-    ...m,
-    months,
-    sum: Math.round(m.rate * m.load * months),
-  }));
-  const total = rows.reduce((s, r) => s + r.sum, 0);
-  return { rows, total, months };
 }
 
 /**
@@ -307,32 +275,11 @@ export function renderProposalHtml(input: ProposalRenderInput): string {
   // Guard: estimates snapshotted before the open-unit-economics rollout have no
   // roleBreakdown/subtotal/total — fall back to the mid-range figure so old
   // proposals still render.
-  const breakdown = pricing.roleBreakdown ?? [];
-  const subtotal = pricing.subtotal ?? midTotal(pricing);
-  const rawUrgency = pricing.urgencyAmount ?? 0;
+  const hasUrgency = (pricing.urgencyAmount ?? 0) > 0;
   const hasCustom = pricing.hasCustom ?? false;
-  const rawTotal = pricing.total ?? midTotal(pricing);
-  // Tidy the headline: when there's an urgency surcharge (a soft %), round the
-  // total to a clean $10 and absorb the few-dollar delta into the urgency line.
-  // The role breakdown and its subtotal stay exact, so "часы × ставка → подытог"
-  // still adds up; only the elastic urgency figure moves. Without urgency we
-  // keep the exact figure (nothing to absorb into).
-  const total = rawUrgency > 0 ? Math.round(rawTotal / 10) * 10 : rawTotal;
-  const urgencyAmount = rawUrgency > 0 ? total - subtotal : 0;
-  const totalUzs = total * FX;
-  const market = marketTable(pricing);
-  const savingPct = Math.max(0, Math.round((1 - totalUzs / market.total) * 100));
-  // The market anchor is a sales device (CLAUDE.md §9) — only ever show it when
-  // it genuinely favours the client. Larger/urgent configs price above the
-  // reference team, so a 0% "выгода" would undercut the pitch; hide it then.
-  const showAnchor = savingPct > 0;
-  // "Без скидки" comparison in USD, so it reads next to ВАША ЦЕНА in the same
-  // unit. Ceil to a clean $50 for a tidy strike-through figure.
-  const listUsd = Math.ceil(market.total / FX / 50) * 50;
-  // Payment split: round the prepayment to a clean $10 and let the balance be
-  // the exact remainder, so the two rows still sum to ВАША ЦЕНА (point 4).
-  const prepay = Math.round(total / 2 / 10) * 10;
-  const postpay = total - prepay;
+  // Единая цена клиента (= заявка, Telegram, запись КП) и рыночный якорь §9.
+  const { quote: total, quoteUzs: totalUzs, market, savingPct, showSaving: showAnchor, marketUsd: listUsd, prepay, postpay } =
+    priceFigures(pricing, FX);
   const approach = techApproach(configuration, proposal.recommendedStack);
   const infra = infraRows(configuration, meta.projectName);
   const checklist = clientChecklist(configuration, {
@@ -613,7 +560,7 @@ export function renderProposalHtml(input: ProposalRenderInput): string {
       )
       .join("")}
   </div>
-  <div class="footnote">Срок всего проекта — ${pricing.estimatedWeeks} нед. Каждую неделю показываем прогресс.</div>
+  <div class="footnote">Срок всего проекта — ${weeksPhrase(pricing.estimatedWeeks)}. Каждую неделю показываем прогресс.</div>
   ${logo}${pageNo(6)}
 </section>
 
@@ -623,28 +570,14 @@ export function renderProposalHtml(input: ProposalRenderInput): string {
   <div style="display:flex; gap:40px">
     <div>
       <table class="price">
-        <tr><th>Роль</th><th>Часы</th><th>Ставка, $/ч</th><th>Сумма</th></tr>
-        ${
-          breakdown.length > 0
-            ? breakdown
-                .map(
-                  (r) => `
-        <tr><td>${esc(ROLE_LABELS[r.role])}</td><td>${r.hours.toLocaleString("ru-RU")}</td><td>${usd(r.rate)}</td><td>${usd(r.sum)}</td></tr>`,
-                )
-                .join("")
-            : `<tr><td colspan="3">Стоимость проекта</td><td>${usd(subtotal)}</td></tr>`
-        }
-        <tr class="market-total"><td colspan="3">Подытог:</td><td>${usd(subtotal)}</td></tr>
-        ${
-          urgencyAmount > 0
-            ? `<tr><td colspan="3">Срочный запуск (+35%):</td><td>+${usd(urgencyAmount)}</td></tr>`
-            : ""
-        }
-        ${
-          hasCustom
-            ? `<tr><td colspan="3">Другое (по запросу):</td><td>обсуждается</td></tr>`
-            : ""
-        }
+        <tr><th>Сотрудник</th><th>Загрузка</th><th>Месяцев</th><th>Ставка, сум/мес</th><th>Сумма, сум</th></tr>
+        ${market.rows
+          .map(
+            (r) => `
+        <tr><td>${esc(r.role)}</td><td>${Math.round(r.load * 100)} %</td><td>${r.months.toLocaleString("ru-RU")}</td><td>${uzs(r.rate)}</td><td>${uzs(r.sum)}</td></tr>`,
+          )
+          .join("")}
+        <tr class="market-total"><td colspan="4">Рыночная оценка команды:</td><td>${uzs(market.total)}</td></tr>
       </table>
     </div>
     <div>
@@ -655,14 +588,12 @@ export function renderProposalHtml(input: ProposalRenderInput): string {
         <div class="uzs">${uzs(totalUzs)} сум</div>
         ${showAnchor ? `<div class="save">выгода ${savingPct} %</div>` : ""}
       </div>
-      <div class="price-note">Цена собрана из реальных часов по ролям — видно, за что вы платите.${
-        showAnchor
-          ? ` Сумма без скидки (${usd(listUsd)}) — столько же работ стоит у команды из 6 человек по рыночным ставкам Ташкента.`
-          : ""
+      <div class="price-note">Слева — сколько стоил бы проект у команды из 6 человек по рыночным ставкам Ташкента (≈ ${usd(listUsd)}).${
+        showAnchor ? ` Наша цена ниже на ${savingPct} %.` : ""
       }</div>
     </div>
   </div>
-  <div class="footnote">Каждая строка — часы роли × почасовая ставка; суммы складываются в подытог. · Вилка сметы: ${usd(pricing.totalMin)}–${usd(pricing.totalMax)}; в КП указана итоговая. · Хостинг, домен и SSL на первый год включены.${hasCustom ? " · Пункт «Другое» оценивается индивидуально и в сумму выше не входит." : ""}</div>
+  <div class="footnote">Вилка сметы: ${usd(pricing.totalMin)}–${usd(pricing.totalMax)}; «Ваша цена» — её середина, та же сумма указана на странице сметы.${hasUrgency ? " · Включает срочный запуск (+35%)." : ""} · Хостинг, домен и SSL на первый год включены.${hasCustom ? " · Пункт «Другое» оценивается индивидуально и в сумму выше не входит." : ""}</div>
   ${logo}${pageNo(7)}
 </section>
 

@@ -436,6 +436,7 @@
     "result": {
       "eyebrow": "Your estimate",
       "investment": "Estimated investment",
+      "quote": "Proposal price: {price}",
       "timeline": "Timeline",
       "weeksShort": "weeks",
       "summary": "Your project",

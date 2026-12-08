@@ -436,6 +436,7 @@
     "result": {
       "eyebrow": "Sizning smetangiz",
       "investment": "Byudjet bahosi",
+      "quote": "Taklifdagi narx: {price}",
       "timeline": "Muddat",
       "weeksShort": "hafta",
       "summary": "Loyiha haqida",
