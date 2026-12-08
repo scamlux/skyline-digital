@@ -12,6 +12,14 @@ const WEEKS_PER_MONTH = 4;
 const PAYMENT_STEP_USD = 10;
 const SAVING_STEP_USD = 50;
 
+/** Условия после запуска на слайде 8 (не из движка — фиксированная политика студии). */
+export const AFTER_LAUNCH = {
+  /** Хостинг, домен и SSL со второго года, $/год. */
+  yearlyFromSecondYearUsd: 180,
+  /** Минимальная цена правки после запуска, $. */
+  editFromUsd: 15,
+} as const;
+
 /** Ставки команды в Ташкенте, сум/мес (CLAUDE.md §7) и доля занятости на проекте. */
 export const MARKET_TEAM = [
   { role: "Проект-менеджер", rate: 15_000_000, load: 0.2 },
