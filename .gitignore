@@ -63,10 +63,22 @@ kp_skyline.pdf
 /skyline-prod-plan.md
 /docs/OPERATING-MODEL.md
 /docs/SMM-PLAN.md
-# docs/smm/ НЕ игнорируем: brain.md и state.json нужны GitHub Actions (SMM-PLAN §6)
+# docs/smm/ НЕ игнорируем: brain.md и state.json — состояние SMM-машины (SMM-PLAN §6)
 /docs/TZ-AUDIT-ENGINE.md
 /docs/TZ-CONTENT-STUDIO.md
 /docs/HOWTO-DESIGN-IMPORT.md
 /docs/prompts/
 
-# Фабрика постов: шрифты и рендер не коммитятся, они пересобираются
+
+# --- Артефакты QA и локальные состояния (регенерируются) ---
+# Скриншоты Playwright/Puppeteer-прогонов: scripts/qa/*.mjs пишут сюда по умолчанию
+/screenshots/
+# Supabase CLI
+/supabase/.temp/
+/supabase/.branches/
+# Готовые посты SMM хранятся во «втором мозге»: ~/Desktop/Документации/skyline-digital/готовые-посты
+/готовые-посты/
+# Агентские кэши
+.serena/
+.playwright-mcp/
+.claude/settings.local.json

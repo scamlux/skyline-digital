@@ -1,6 +1,6 @@
 # ADR 0007 · Переключатель версий сайта (old / Studio / Референс)
 
-Дата: 2026-10-23 · Статус: принято (фаза 0) · Связано: `docs/plan-site-versions.md`, `docs/TZ-site-versions.md`
+Дата: 2026-10-23 · Статус: принято (фаза 0) · Связано: `docs/archive/2026/plan-site-versions.md`, `docs/archive/2026/TZ-site-versions.md`
 
 > План и ТЗ называют этот документ `0013-site-version-switch.md`; в репозитории
 > ADR пронумерованы по порядку, а 0005–0006 уже зарезервированы планом редизайна (`docs/REDESIGN-PLAN.md`), поэтому — 0007.
