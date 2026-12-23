@@ -16,6 +16,7 @@
     "audit:radar": "tsx --conditions=react-server --env-file=.env.local scripts/audit/radar-batch.ts"
   },
   "dependencies": {
+    "@react-pdf/renderer": "^4.9.2",
     "@sparticuz/chromium-min": "^149.0.0",
     "@supabase/supabase-js": "^2.112.3",
     "@upstash/ratelimit": "^2.0.8",

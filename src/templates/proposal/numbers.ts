@@ -3,7 +3,7 @@ import type { PricingResult } from "@/lib/pricing/types";
 import { urgencyMultipliers } from "@/lib/pricing/rules";
 
 /**
- * Чистые расчёты для PDF-КП: подписи недель, рыночная оценка (§9, слайд 7),
+ * Чистые расчёты для PDF-КП: недели этапов, рыночная оценка (§9),
  * единая цена и график оплаты. Без HTML — чтобы всё покрывалось тестами.
  */
 
@@ -12,13 +12,16 @@ const WEEKS_PER_MONTH = 4;
 const PAYMENT_STEP_USD = 10;
 const SAVING_STEP_USD = 50;
 
-/** Условия после запуска на слайде 8 (не из движка — фиксированная политика студии). */
+/** Условия после запуска (не из движка — фиксированная политика). */
 export const AFTER_LAUNCH = {
   /** Хостинг, домен и SSL со второго года, $/год. */
   yearlyFromSecondYearUsd: 180,
   /** Минимальная цена правки после запуска, $. */
   editFromUsd: 15,
 } as const;
+
+/** Сколько дней действует цена КП — та же цифра идёт в `proposals.valid_until`. */
+export const VALID_DAYS = 14;
 
 /** Ставки команды в Ташкенте, сум/мес (CLAUDE.md §7) и доля занятости на проекте. */
 export const MARKET_TEAM = [
@@ -46,30 +49,21 @@ export interface MarketEstimate {
   months: number;
 }
 
-/** «1 неделя», «2 недели», «5 недель». */
-export function weeksPhrase(n: number): string {
-  const mod10 = n % 10;
-  const mod100 = n % 100;
-  if (mod10 === 1 && mod100 !== 11) return `${n} неделя`;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${n} недели`;
-  return `${n} недель`;
-}
-
-function weekLabel(start: number, end: number): string {
-  return start === end ? `Неделя ${start}` : `Недели ${start}–${end}`;
+export interface WeekRange {
+  start: number;
+  end: number;
 }
 
 /** Делит срок проекта на 4 этапа подряд, без перекрытий и не дальше срока. */
-export function stageWeekLabels(weeks: number): string[] {
+export function stageWeeks(weeks: number): WeekRange[] {
   const w = Math.max(1, Math.round(weeks));
   return Array.from({ length: STAGE_COUNT }, (_, i) => {
     if (w < STAGE_COUNT) {
       const week = Math.max(1, Math.ceil(((i + 1) * w) / STAGE_COUNT));
-      return weekLabel(week, week);
+      return { start: week, end: week };
     }
     const start = Math.round((i * w) / STAGE_COUNT) + 1;
-    const end = Math.max(start, Math.round(((i + 1) * w) / STAGE_COUNT));
-    return weekLabel(start, end);
+    return { start, end: Math.max(start, Math.round(((i + 1) * w) / STAGE_COUNT)) };
   });
 }
 

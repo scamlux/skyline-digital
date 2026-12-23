@@ -439,10 +439,7 @@
       "quote": "Proposal price: {price}",
       "quoteUzs": "Proposal price: {price} ≈ {uzs} UZS",
       "timeline": "Timeline",
-      "weeksShort": "weeks",
       "summary": "Your project",
-      "scope": "Scope of work",
-      "features": "Selected features",
       "stack": "Recommended stack",
       "recommendations": "Recommendations",
       "nextSteps": "Next steps",
@@ -459,7 +456,12 @@
       "subtotal": "Subtotal",
       "urgencyLine": "Rush delivery (+35%)",
       "total": "Total",
-      "customLine": "Your ‘Other’ item is priced individually — not included in the total above."
+      "customLine": "Your ‘Other’ item is priced individually — not included in the total above.",
+      "included": "What the price includes",
+      "goals": "Project goals",
+      "baseItem": "{type}: core",
+      "urgentItem": "Rush delivery (+35%)",
+      "weeksCount": "{n, plural, one {# week} other {# weeks}}"
     },
     "custom": {
       "label": "Other (custom item)",
@@ -480,7 +482,12 @@
     "phoneGate": {
       "download": "Download proposal (PDF)",
       "hint": "Enter your phone to download",
-      "error": "Failed — check the number."
+      "error": "Failed — check the number.",
+      "errorServer": "We couldn't prepare the file. Try again or message us on Telegram.",
+      "ready": "Your proposal is ready",
+      "open": "Open proposal",
+      "save": "Download file",
+      "loading": "Preparing…"
     }
   },
   "notFound": {

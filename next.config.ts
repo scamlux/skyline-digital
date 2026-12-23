@@ -39,7 +39,12 @@ const nextConfig: NextConfig = {
   // Keep them external so they are not bundled into the serverless output.
   // chromium-min downloads its binary at runtime (see src/lib/pdf/render.ts),
   // so no binary tracing is needed.
-  serverExternalPackages: ["puppeteer-core", "@sparticuz/chromium-min"],
+  serverExternalPackages: ["puppeteer-core", "@sparticuz/chromium-min", "@react-pdf/renderer"],
+  // Шрифты КП читаются с диска (src/templates/proposal/render.tsx) — без этой
+  // строки их не будет в serverless-функции.
+  outputFileTracingIncludes: {
+    "/api/proposal/[token]": ["./src/templates/proposal/fonts/*.ttf"],
+  },
 };
 
 export default withNextIntl(nextConfig);

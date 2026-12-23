@@ -1,6 +1,7 @@
 import OpenAI from "openai";
 import { zodResponseFormat } from "openai/helpers/zod";
 import type { PricingResult, ProjectConfiguration } from "@/lib/pricing/types";
+import type { DocLocale } from "@/lib/locale";
 import type { ProjectInfo } from "@/lib/validation/estimate";
 import { proposalSchema, type Proposal } from "./schema";
 import { SYSTEM_PROMPT, buildUserPrompt } from "./prompt";
@@ -26,6 +27,7 @@ export async function generateProposal(input: {
   configuration: ProjectConfiguration;
   info: ProjectInfo;
   pricing: PricingResult;
+  locale: DocLocale;
 }): Promise<Proposal> {
   const { withAiGuards, logAiCall, enforceEngineNumbers } = await import("./observability");
   const started = Date.now();
@@ -79,64 +81,35 @@ export async function generateProposal(input: {
   }
 }
 
-/**
- * Deterministic template proposal used when the model is unavailable or errors.
- * Per the project spec, an estimate must still be issued on AI failure — the
- * numbers come from the pricing engine, only the prose is templated.
- */
-export function fallbackProposal(input: {
-  configuration: ProjectConfiguration;
-  info: ProjectInfo;
-  pricing: PricingResult;
-}): Proposal {
-  const { info } = input;
-  const title = info.projectName?.trim() || "Ваш проект";
+const FALLBACK: Record<DocLocale, Omit<Proposal, "projectTitle" | "summary" | "recommendedStack">> = {
+  ru: {
+    objectives: [],
+    whyUs: "Дизайн, разработку и запуск делает одна команда, поэтому вы общаетесь с теми, кто делает проект.",
+    nextStep: "Скачайте КП и напишите нам: уточним детали и закрепим состав и цену в договоре.",
+  },
+  en: {
+    objectives: [],
+    whyUs: "One team handles design, development and launch, so you talk to the people who do the work.",
+    nextStep: "Download the proposal and message us: we will clarify the details and fix the scope and price in a contract.",
+  },
+  uz: {
+    objectives: [],
+    whyUs: "Dizayn, ishlab chiqish va ishga tushirishni bitta jamoa bajaradi, siz loyihani qilayotganlar bilan bevosita gaplashasiz.",
+    nextStep: "Taklifni yuklab oling va bizga yozing: tafsilotlarni aniqlashtirib, ish hajmi va narxni shartnomada belgilaymiz.",
+  },
+};
 
-  // Фолбэк: КП всё равно выдаётся (§8). Текст шаблонный — уникальность даёт
-  // только модель; но структура совпадает со строгой схемой, числа подставит
-  // шаблон из движка.
+/**
+ * Текст без модели. Ничего не сочиняем за клиента: задача — его же описание
+ * (может быть пустым), состав и цены в КП всё равно собирает код.
+ */
+export function fallbackProposal(input: { info: ProjectInfo; locale: DocLocale }): Proposal {
+  const { info, locale } = input;
   return {
-    projectTitle: title,
-    infraNarrative:
-      "Система собрана так, чтобы вы видели и управляли всем сами: сайт для клиентов, " +
-      "админ-панель для контента и заявки, которые приходят напрямую вам.",
-    summary:
-      `Предварительная смета по проекту «${title}». Расчёт стоимости и сроков ` +
-      `выполнен автоматически. Детальное коммерческое предложение согласуем ` +
-      `индивидуально после короткого созвона.`,
-    objectives: [
-      "Уточнить цели и ключевые сценарии проекта",
-      "Согласовать состав работ и приоритеты",
-      "Запустить проект в оговорённые сроки и бюджет",
-    ],
-    scope: [
-      "Проектирование структуры и пользовательских сценариев",
-      "Дизайн интерфейса в фирменном стиле",
-      "Разработка и интеграции",
-      "Тестирование, запуск и передача проекта",
-    ],
-    designRationale:
-      "Дизайн соберём в вашем фирменном стиле: единая сетка, типографика и компоненты, " +
-      "адаптив под мобильные и десктоп.",
-    recommendedStack: ["Next.js", "TypeScript", "PostgreSQL", "Vercel"],
-    processIntro: "Путь клиента — от первого касания до заявки у вас в Telegram.",
-    processSteps: [
-      { title: "Клиент находит вас", text: "Поиск, рекомендации или реклама приводят его к вам." },
-      { title: "Изучает и убеждается", text: "Первый экран и кейсы снимают вопросы доверия." },
-      { title: "Оставляет заявку", text: "Короткая форма — имя и контакт, ничего лишнего." },
-      { title: "Заявка приходит мгновенно", text: "Telegram и почта — уведомление за пару секунд." },
-    ],
-    checklistIntro:
-      "Эти материалы нужны по ходу работы — начать можно без них, соберём вместе на первой неделе.",
-    stageDeliverables: [
-      "Инициация, дизайн, сервер",
-      "Разработка основных экранов",
-      "Наполнение, заявки, интеграции",
-      "Тестирование, обучение, запуск",
-    ],
-    whyUs:
-      "Берём проект под ключ: дизайн, разработку, запуск и поддержку — один подрядчик, одна ответственность.",
-    nextStep: "Свяжемся с вами, подтвердим детали и подготовим финальное коммерческое предложение.",
+    projectTitle: info.projectName.trim(),
+    summary: info.description?.trim() ?? "",
+    recommendedStack: ["Next.js", "TypeScript", "PostgreSQL"],
+    ...FALLBACK[locale],
   };
 }
 

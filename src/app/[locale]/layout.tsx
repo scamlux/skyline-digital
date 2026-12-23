@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import localFont from "next/font/local";
+import { LeadContextCapture } from "@/components/site/LeadContextCapture";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { routing } from "@/i18n/routing";
@@ -141,6 +142,7 @@ export default async function LocaleLayout({
           {/* Каркас (Header/Footer/Loader) — в странице: <SiteShell>, вариант выбирается постранично. */}
           {children}
         </NextIntlClientProvider>
+        <LeadContextCapture />
         <Analytics />
         <SpeedInsights />
       </body>

@@ -1,9 +1,11 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase/server";
-import type { PricingResult } from "@/lib/pricing/types";
+import type { PricingResult, ProjectConfiguration } from "@/lib/pricing/types";
 import { ROLE_LABELS } from "@/lib/pricing/roles";
-import type { Proposal } from "@/lib/ai/schema";
+import type { StoredProposal } from "@/lib/ai/schema";
+import { normalizePhone } from "@/lib/phone";
+import { IncludedItems } from "@/components/estimate/IncludedItems";
 import { formatUsd } from "@/lib/utils";
 import { ProposalDownloadGate } from "@/components/estimate/ProposalDownloadGate";
 import { formatUzs, quotedPrice } from "@/lib/pricing/quote";
@@ -13,18 +15,20 @@ async function fetchEstimate(token: string) {
   const supabase = getSupabaseAdmin();
   const { data } = await supabase
     .from("estimates")
-    .select("ai_result, pricing_result, created_at")
+    .select("ai_result, pricing_result, configuration, leads!estimates_lead_id_fkey(phone)")
     .eq("token", token)
     .single();
   if (!data) return null;
   return {
-    proposal: data.ai_result as Proposal,
+    proposal: data.ai_result as StoredProposal,
     pricing: data.pricing_result as PricingResult,
+    configuration: data.configuration as ProjectConfiguration,
+    hasPhone: normalizePhone((data.leads as unknown as { phone: string | null } | null)?.phone) !== "",
   };
 }
 
 /**
- * Тело страницы сметы (перенесено из estimate/[token]/page.tsx без изменений разметки).
+ * Тело страницы сметы (перенесено из estimate/[token]/page.tsx).
  * `wrapper`: старый дизайн — `main`; варианты Studio/Референс — `div`, т.к. их каркас
  * уже рендерит <main>.
  */
@@ -51,7 +55,7 @@ export async function EstimateView({ token, wrapper: Wrapper = "main" }: { token
     );
   }
 
-  const { proposal, pricing } = estimate;
+  const { proposal, pricing, configuration, hasPhone } = estimate;
 
   return (
     <Wrapper>
@@ -86,7 +90,7 @@ export async function EstimateView({ token, wrapper: Wrapper = "main" }: { token
                 {tr("timeline")}
               </p>
               <p className="font-display mt-2 text-2xl md:text-3xl">
-                {pricing.estimatedWeeks} {tr("weeksShort")}
+                {tr("weeksCount", { n: pricing.estimatedWeeks })}
               </p>
             </div>
           </div>
@@ -101,16 +105,23 @@ export async function EstimateView({ token, wrapper: Wrapper = "main" }: { token
       {/* Day body with the proposal content */}
       <div className="bg-day">
         <div className="mx-auto max-w-3xl px-5 py-14 md:px-8 md:py-20">
-          <Block title={tr("summary")}>
-            <p className="leading-relaxed">{proposal.summary}</p>
+          <div className="mb-10">
+            <ProposalDownloadGate token={token} hasPhone={hasPhone} />
+          </div>
+          {proposal.summary && (
+            <Block title={tr("summary")}>
+              <p className="leading-relaxed">{proposal.summary}</p>
+            </Block>
+          )}
+          <Block title={tr("included")}>
+            <IncludedItems configuration={configuration} pricing={pricing} />
           </Block>
           <Breakdown pricing={pricing} tr={tr} />
-          <Block title={tr("scope")}>
-            <List items={proposal.scope} />
-          </Block>
-          <Block title={tr("features")}>
-            <List items={proposal.objectives} />
-          </Block>
+          {proposal.objectives?.length > 0 && (
+            <Block title={tr("goals")}>
+              <List items={proposal.objectives} />
+            </Block>
+          )}
           <Block title={tr("stack")}>
             <div className="flex flex-wrap gap-2">
               {proposal.recommendedStack.map((s) => (
@@ -131,7 +142,6 @@ export async function EstimateView({ token, wrapper: Wrapper = "main" }: { token
           </Block>
 
           <div className="mt-12 flex flex-wrap items-center gap-4">
-            <ProposalDownloadGate token={token} />
             <Link
               href="/calculator"
               className="font-mono text-sm text-muted transition-colors hover:text-ink"

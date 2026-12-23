@@ -27,7 +27,8 @@ const { POST } = await import("./route");
 
 const body = {
   configuration: { projectType: "website", features: [], addons: [], urgency: "normal" },
-  info: { projectName: "Сайт клиники", contactName: "Анвар", email: "a@example.com" },
+  info: { projectName: "Сайт клиники", contactName: "Анвар", email: "a@example.com", phone: "90 123 45 67" },
+  locale: "uz",
 };
 const request = () => new Request("https://x/api/estimate", { method: "POST", body: JSON.stringify(body) });
 
@@ -64,5 +65,14 @@ describe("POST /api/estimate", () => {
 
     expect(res.status).toBe(201);
     expect((inserts.estimates[0] as { ai_result: { aiSource: string } }).ai_result.aiSource).toBe("fallback");
+  });
+
+  it("keeps the client's project name, language and a callable phone", async () => {
+    generateProposal.mockResolvedValue({ projectTitle: "Переименовано моделью", summary: "ok" });
+
+    await POST(request());
+
+    expect((inserts.estimates[0] as { ai_result: object }).ai_result).toMatchObject({ projectTitle: "Сайт клиники", locale: "uz" });
+    expect(createLead.mock.calls[0][1].phone).toBe("+998901234567");
   });
 });

@@ -1,38 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { marketEstimate, priceFigures, stageWeekLabels, weeksPhrase } from "./numbers";
+import { marketEstimate, priceFigures, stageWeeks } from "./numbers";
 
-describe("weeksPhrase", () => {
-  it("declines «неделя» by Russian plural rules", () => {
-    expect(weeksPhrase(1)).toBe("1 неделя");
-    expect(weeksPhrase(2)).toBe("2 недели");
-    expect(weeksPhrase(5)).toBe("5 недель");
-    expect(weeksPhrase(11)).toBe("11 недель");
-    expect(weeksPhrase(21)).toBe("21 неделя");
-    expect(weeksPhrase(22)).toBe("22 недели");
-  });
-});
-
-describe("stageWeekLabels", () => {
-  it("gives four labels that never go past the project length", () => {
+describe("stageWeeks", () => {
+  it("gives four stages that never go past the project length", () => {
     for (const w of [1, 2, 3, 4, 5, 6, 9, 13]) {
-      const labels = stageWeekLabels(w);
-      expect(labels).toHaveLength(4);
-      for (const l of labels) {
-        const nums = (l.match(/\d+/g) ?? []).map(Number);
-        expect(Math.max(...nums)).toBeLessThanOrEqual(w);
-      }
+      const stages = stageWeeks(w);
+      expect(stages).toHaveLength(4);
+      expect(stages[3].end).toBe(w);
+      for (const s of stages) expect(s.end).toBeLessThanOrEqual(w);
     }
   });
 
   it("splits weeks into consecutive ranges without overlaps", () => {
-    expect(stageWeekLabels(4)).toEqual(["Неделя 1", "Неделя 2", "Неделя 3", "Неделя 4"]);
-    expect(stageWeekLabels(6)).toEqual(["Недели 1–2", "Неделя 3", "Недели 4–5", "Неделя 6"]);
-    expect(stageWeekLabels(8)).toEqual(["Недели 1–2", "Недели 3–4", "Недели 5–6", "Недели 7–8"]);
+    const flat = (w: number) => stageWeeks(w).map((s) => [s.start, s.end]);
+    expect(flat(4)).toEqual([[1, 1], [2, 2], [3, 3], [4, 4]]);
+    expect(flat(6)).toEqual([[1, 2], [3, 3], [4, 5], [6, 6]]);
+    expect(flat(8)).toEqual([[1, 2], [3, 4], [5, 6], [7, 8]]);
   });
 
   it("lets short projects share a week between stages", () => {
-    expect(stageWeekLabels(1)).toEqual(["Неделя 1", "Неделя 1", "Неделя 1", "Неделя 1"]);
-    expect(stageWeekLabels(2)).toEqual(["Неделя 1", "Неделя 1", "Неделя 2", "Неделя 2"]);
+    expect(stageWeeks(2).map((s) => s.start)).toEqual([1, 1, 2, 2]);
   });
 });
 
