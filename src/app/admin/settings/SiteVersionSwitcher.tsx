@@ -12,7 +12,7 @@ import {
 } from "@/lib/site/version";
 
 /**
- * Переключатели «Версия сайта» и «Акцент бренда» (docs/plan-site-versions.md §4).
+ * Переключатели «Версия сайта» и «Акцент бренда» (docs/archive/2026/plan-site-versions.md §4).
  * Пишут в `settings` через `saveSetting`; сервер валидирует значение и
  * ревалидирует весь публичный сайт.
  */

@@ -8,7 +8,7 @@ import puppeteer from "puppeteer-core";
 
 const BASE = process.env.BASE || "http://localhost:3102";
 const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const OUT = process.env.OUT || "/Users/muhammadumar/Desktop/skyline-digital/screenshots";
+const OUT = process.env.OUT || "screenshots";
 const SHOTS = process.env.SHOTS !== "0";
 const STYLES = (process.env.STYLES || "a,b").split(",");
 const ALL_VIEWPORTS = [

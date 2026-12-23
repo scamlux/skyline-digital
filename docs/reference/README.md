@@ -3,8 +3,8 @@
 Это **пиксельный эталон** новых вариантов главной (прототип из Claude Artifacts,
 `claude.ai/artifact/3sa6opoSTEwRxMNrTxbesp`). Один самодостаточный HTML: три версии
 в переключателе + демо-админка. **Источник правды по виду, токенам, таймингам и коду
-эффектов** при переносе в реальный Next.js (см. `docs/plan-site-versions.md` и
-`docs/TZ-site-versions.md`).
+эффектов** при переносе в реальный Next.js (см. `docs/archive/2026/plan-site-versions.md` и
+`docs/archive/2026/TZ-site-versions.md`).
 
 ## Как пользоваться
 - Открыть файл в браузере (двойной клик или `file://…`). Всё работает офлайн,
