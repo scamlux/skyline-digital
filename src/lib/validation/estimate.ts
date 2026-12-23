@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { addonKeys, featuresByType } from "@/lib/pricing/rules";
+import { DOC_LOCALES } from "@/lib/locale";
 import { leadContextSchema } from "@/lib/validation/contact";
 
 const projectTypes = [
@@ -55,6 +56,8 @@ export const projectInfoSchema = z.object({
 export const estimateRequestSchema = z.object({
   configuration: projectConfigurationSchema,
   info: projectInfoSchema,
+  /** Язык сайта: на нём пишется смета и КП. */
+  locale: z.enum(DOC_LOCALES).catch("ru"),
   context: z.object(leadContextSchema).partial().optional(),
   // Cloudflare Turnstile token; verified server-side (skipped when unconfigured).
   turnstileToken: z.string().max(4000).optional().default(""),

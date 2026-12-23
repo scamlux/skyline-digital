@@ -7,6 +7,7 @@ import { generateProposal, fallbackProposal } from "@/lib/ai/client";
 import type { StoredProposal } from "@/lib/ai/schema";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { generateToken } from "@/lib/utils";
+import { normalizePhone } from "@/lib/phone";
 import { createLead, notifyNewLead, typeLabel } from "@/lib/leads";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
 import { verifyTurnstile } from "@/lib/turnstile";
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Captcha failed" }, { status: 403 });
   }
 
-  const { configuration, info, context } = parsed.data;
+  const { configuration, info, context, locale } = parsed.data;
 
   // 1. Deterministic price — the single source of truth.
   // Курс фиксируется в смете: смена курса в админке не меняет выданные КП.
@@ -57,7 +58,8 @@ export async function POST(request: Request) {
       client_name: info.contactName,
       company: info.company,
       email: info.email,
-      phone: info.phone,
+      // В E.164, если номер полный; иначе как ввёл клиент — лид важнее формата.
+      phone: normalizePhone(info.phone) || info.phone,
       telegram: info.messenger,
       project_type: configuration.projectType,
       service: typeLabel(configuration.projectType) ?? configuration.projectType,
@@ -88,17 +90,19 @@ export async function POST(request: Request) {
   // aiSource пишется в ai_result — админка показывает, где текст шаблонный.
   let proposal: StoredProposal;
   try {
-    proposal = { ...(await generateProposal({ configuration, info, pricing })), aiSource: "model" };
+    const text = await generateProposal({ configuration, info, pricing, locale });
+    // Название — слово клиента: модель его не переименовывает.
+    proposal = { ...text, projectTitle: info.projectName, aiSource: "model", locale };
   } catch (err) {
     console.error("[estimate] AI proposal generation failed — using template fallback:", String(err));
-    proposal = { ...fallbackProposal({ configuration, info, pricing }), aiSource: "fallback" };
+    proposal = { ...fallbackProposal({ info, locale }), aiSource: "fallback", locale };
   }
 
   // 5. Enrich lead with the AI summary, then store the estimate.
   try {
     await supabase
       .from("leads")
-      .update({ ai_summary: proposal.summary })
+      .update({ ai_summary: proposal.summary || null })
       .eq("id", lead.id);
 
     const token = generateToken();

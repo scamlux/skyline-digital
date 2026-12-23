@@ -439,10 +439,7 @@
       "quote": "Taklifdagi narx: {price}",
       "quoteUzs": "Taklifdagi narx: {price} ≈ {uzs} soʻm",
       "timeline": "Muddat",
-      "weeksShort": "hafta",
       "summary": "Loyiha haqida",
-      "scope": "Ishlar hajmi",
-      "features": "Tanlangan funksiyalar",
       "stack": "Tavsiya etilgan stek",
       "recommendations": "Tavsiyalar",
       "nextSteps": "Keyingi qadamlar",
@@ -459,7 +456,12 @@
       "subtotal": "Oraliq summa",
       "urgencyLine": "Shoshilinch ishga tushirish (+35%)",
       "total": "Jami",
-      "customLine": "Sizning ‘Boshqa’ bandingiz alohida baholanadi — yuqoridagi summaga kirmaydi."
+      "customLine": "Sizning ‘Boshqa’ bandingiz alohida baholanadi — yuqoridagi summaga kirmaydi.",
+      "included": "Narxga nimalar kiradi",
+      "goals": "Loyiha maqsadlari",
+      "baseItem": "{type}: asosiy qism",
+      "urgentItem": "Shoshilinch ishga tushirish (+35%)",
+      "weeksCount": "{n} hafta"
     },
     "custom": {
       "label": "Boshqa (oʻz bandingiz)",
@@ -480,7 +482,12 @@
     "phoneGate": {
       "download": "Taklifni yuklab olish (PDF)",
       "hint": "Yuklab olish uchun telefon kiriting",
-      "error": "Xatolik — raqamni tekshiring."
+      "error": "Xatolik — raqamni tekshiring.",
+      "errorServer": "Faylni tayyorlab boʻlmadi. Qayta urinib koʻring yoki Telegramda yozing.",
+      "ready": "Taklif tayyor",
+      "open": "Taklifni ochish",
+      "save": "Faylni yuklab olish",
+      "loading": "Tayyorlanmoqda…"
     }
   },
   "notFound": {

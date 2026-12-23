@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { computePricing } from "@/lib/pricing/engine";
@@ -11,12 +11,14 @@ import {
   addons as addonDefs,
 } from "@/lib/pricing/rules";
 import { ROLE_LABELS, roleHoursCost } from "@/lib/pricing/roles";
-import type { PricingResult, ProjectType, Urgency } from "@/lib/pricing/types";
+import type { PricingResult, ProjectConfiguration, ProjectType, Urgency } from "@/lib/pricing/types";
 import type { Proposal } from "@/lib/ai/schema";
 import { cn, formatUsd, roundMoney } from "@/lib/utils";
 import { getLeadContext } from "@/lib/leadContext";
 import { SunProgress } from "./SunProgress";
 import { ProposalDownloadGate } from "@/components/estimate/ProposalDownloadGate";
+import { IncludedItems } from "@/components/estimate/IncludedItems";
+import { normalizePhone } from "@/lib/phone";
 import { formatUzs, quotedPrice } from "@/lib/pricing/quote";
 import {
   TurnstileWidget,
@@ -86,6 +88,16 @@ export function Wizard({ initialType }: { initialType?: string } = {}) {
   const [status, setStatus] = useState<"idle" | "sending" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [result, setResult] = useState<EstimateResponse | null>(null);
+
+  // Новый шаг начинается сверху: на телефоне после «Далее» экран иначе остаётся
+  // внизу, и начало шага клиент не видит.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const shownStep = useRef(step);
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    rootRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [step]);
 
   const stepLabels = STEPS.map((s) => t(`steps.${s}`));
 
@@ -159,6 +171,7 @@ export function Wizard({ initialType }: { initialType?: string } = {}) {
             customNote,
           },
           info: { ...info, hp: "" },
+          locale,
           context: getLeadContext(),
           turnstileToken: captchaToken,
         }),
@@ -180,7 +193,7 @@ export function Wizard({ initialType }: { initialType?: string } = {}) {
   const availableFeatures = projectType ? featuresByType[projectType] : [];
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div ref={rootRef} className="mx-auto max-w-3xl scroll-mt-28">
       <SunProgress step={step} total={STEPS.length} labels={stepLabels} />
 
       <p className="mt-6 font-mono text-xs uppercase tracking-wide text-mist">
@@ -432,7 +445,11 @@ export function Wizard({ initialType }: { initialType?: string } = {}) {
         {/* ——— Step 5: estimate ——— */}
         {step === 4 &&
           (result ? (
-            <ResultView result={result} />
+            <ResultView
+              result={result}
+              configuration={{ projectType: projectType ?? "other", features: [...selected], addons: [...addons], urgency, customNote }}
+              hasPhone={normalizePhone(info.phone) !== ""}
+            />
           ) : (
             <div className="flex min-h-[280px] flex-col items-center justify-center text-center">
               <div className="sun-disc h-12 w-12 animate-pulse" aria-hidden />
@@ -450,7 +467,16 @@ export function Wizard({ initialType }: { initialType?: string } = {}) {
 
       {/* ——— Footer: nav + live price ——— */}
       {step < 4 && (
-        <div className="mt-10 flex items-center justify-between gap-4 border-t border-line-night pt-6">
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-line-night pt-6">
+          {preview && (
+            <p className="w-full font-mono text-sm text-mist sm:hidden">
+              {t("runningTotal")}:{" "}
+              <span className="text-day">
+                {formatUsd(preview.totalMin)}–{formatUsd(preview.totalMax)}
+              </span>{" "}
+              · {preview.estimatedWeeks} {t("weeks")}
+            </p>
+          )}
           <div>
             {step > 0 && (
               <button
@@ -498,7 +524,15 @@ export function Wizard({ initialType }: { initialType?: string } = {}) {
 }
 
 /** Inline estimate result (Step 5) — mirrors the /estimate/[token] page. */
-function ResultView({ result }: { result: EstimateResponse }) {
+function ResultView({
+  result,
+  configuration,
+  hasPhone,
+}: {
+  result: EstimateResponse;
+  configuration: ProjectConfiguration;
+  hasPhone: boolean;
+}) {
   const t = useTranslations("calc.result");
   const { pricing, proposal, token } = result;
 
@@ -533,24 +567,33 @@ function ResultView({ result }: { result: EstimateResponse }) {
             {t("timeline")}
           </p>
           <p className="font-display mt-2 text-2xl md:text-3xl">
-            {pricing.estimatedWeeks} {t("weeksShort")}
+            {t("weeksCount", { n: pricing.estimatedWeeks })}
           </p>
         </div>
       </div>
 
+      {/* КП — сразу под ценой: это то, за чем клиент пришёл. */}
+      <div className="mt-6">
+        <ProposalDownloadGate token={token} hasPhone={hasPhone} />
+      </div>
+
+      <ResultSection title={t("included")}>
+        <IncludedItems configuration={configuration} pricing={pricing} />
+      </ResultSection>
+
       <PricingBreakdown pricing={pricing} />
 
-      <ResultSection title={t("summary")}>
-        <p className="leading-relaxed text-mist">{proposal.summary}</p>
-      </ResultSection>
+      {proposal.summary && (
+        <ResultSection title={t("summary")}>
+          <p className="leading-relaxed text-mist">{proposal.summary}</p>
+        </ResultSection>
+      )}
 
-      <ResultSection title={t("scope")}>
-        <ResultList items={proposal.scope} />
-      </ResultSection>
-
-      <ResultSection title={t("features")}>
-        <ResultList items={proposal.objectives} />
-      </ResultSection>
+      {proposal.objectives.length > 0 && (
+        <ResultSection title={t("goals")}>
+          <ResultList items={proposal.objectives} />
+        </ResultSection>
+      )}
 
       <ResultSection title={t("stack")}>
         <div className="flex flex-wrap gap-2">
@@ -574,7 +617,6 @@ function ResultView({ result }: { result: EstimateResponse }) {
       </ResultSection>
 
       <div className="mt-10 flex flex-wrap items-center gap-4">
-        <ProposalDownloadGate token={token} />
         <Link
           href={`/estimate/${token}`}
           className="font-mono text-sm text-mist underline-offset-4 transition-colors hover:text-day hover:underline"

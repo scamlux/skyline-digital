@@ -3,18 +3,19 @@ import { DEFAULT_FX_RATE, quotedPrice } from "@/lib/pricing/quote";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { renderProposalHtml } from "@/templates/proposal/template";
-import { getSetting, getProjects } from "@/lib/portfolio";
-import { pickCase } from "@/lib/case-category";
+import { validUntil } from "@/templates/proposal/data";
+import { renderProposalPdf } from "@/templates/proposal/render";
+import { getSetting } from "@/lib/portfolio";
+import { toDocLocale } from "@/lib/locale";
+import { normalizePhone } from "@/lib/phone";
 import { SITE_URL } from "@/lib/seo";
-import { htmlToPdf } from "@/lib/pdf/render";
 import {
   sendTelegramDocumentBuffer,
   formatProposalMessage,
   type ProposalForTelegram,
 } from "@/lib/telegram";
 import { typeLabel } from "@/lib/leads";
-import type { Proposal } from "@/lib/ai/schema";
+import type { StoredProposal } from "@/lib/ai/schema";
 import type { PricingResult, ProjectConfiguration } from "@/lib/pricing/types";
 import type { LeadRow, ProposalRow } from "@/lib/supabase/types";
 
@@ -25,29 +26,38 @@ const BUCKET = "proposals";
 /** Lifetime of a signed download link. Short: the client is redirected at once. */
 const SIGNED_URL_TTL_SECONDS = 60 * 60;
 
+interface SignedLinks {
+  /** Открывается в браузере, в том числе внутри Instagram и Telegram. */
+  url: string;
+  /** Сразу скачивается с нормальным именем файла. */
+  downloadUrl: string;
+}
+
 /**
- * Signs a download URL for a private-bucket object. Returns null on failure so
- * the caller can fall back to streaming the PDF instead of 500-ing.
+ * Две ссылки на файл в закрытом бакете. null — подписать не вышло, тогда
+ * вызывающий отдаёт сам PDF.
  */
-async function signDownloadUrl(
+async function signLinks(
   supabase: SupabaseClient,
   path: string,
   filename: string,
-): Promise<string | null> {
-  const { data, error } = await supabase.storage
-    .from(BUCKET)
-    .createSignedUrl(path, SIGNED_URL_TTL_SECONDS, { download: filename });
-  if (error || !data?.signedUrl) {
-    console.error("[proposal] signing failed:", error?.message ?? "no url");
+): Promise<SignedLinks | null> {
+  const bucket = supabase.storage.from(BUCKET);
+  const [view, download] = await Promise.all([
+    bucket.createSignedUrl(path, SIGNED_URL_TTL_SECONDS),
+    bucket.createSignedUrl(path, SIGNED_URL_TTL_SECONDS, { download: filename }),
+  ]);
+  if (!view.data?.signedUrl || !download.data?.signedUrl) {
+    console.error("[proposal] signing failed:", (view.error ?? download.error)?.message ?? "no url");
     return null;
   }
-  return data.signedUrl;
+  return { url: view.data.signedUrl, downloadUrl: download.data.signedUrl };
 }
 
 interface EstimateJoined {
   id: string;
   lead_id: string | null;
-  ai_result: Proposal;
+  ai_result: StoredProposal;
   pricing_result: PricingResult;
   configuration: ProjectConfiguration;
   created_at: string;
@@ -56,23 +66,22 @@ interface EstimateJoined {
 
 
 /**
- * Скачивание меняет данные (телефон лида, запись КП) и запускает Chrome,
+ * Скачивание меняет данные (телефон лида, запись КП) и собирает PDF,
  * поэтому только POST: GET-ссылку могли бы дёрнуть превью мессенджеров и боты.
  */
 export async function GET(): Promise<NextResponse> {
   return NextResponse.json({ error: "method_not_allowed" }, { status: 405, headers: { Allow: "POST" } });
 }
 
-const PHONE_UZ = /^\+998\d{9}$/;
-/** PDF — тяжёлая операция: не больше 5 генераций за 10 минут с одного IP. */
-const PROPOSAL_RATE = { limit: 5, windowMs: 10 * 60_000 };
+/** Не больше 10 запросов КП за 10 минут с одного IP. */
+const PROPOSAL_RATE = { limit: 10, windowMs: 10 * 60_000 };
 
-async function readPhone(request: Request): Promise<string | null> {
+async function readPhone(request: Request): Promise<string> {
   try {
     const body = (await request.json()) as { phone?: unknown };
-    return typeof body.phone === "string" && PHONE_UZ.test(body.phone) ? body.phone : null;
+    return typeof body.phone === "string" ? normalizePhone(body.phone) : "";
   } catch {
-    return null;
+    return "";
   }
 }
 
@@ -82,14 +91,9 @@ export async function POST(
 ) {
   const { token } = await params;
 
-  // Phone gate: the КП download requires a valid UZ phone (collected by the
-  // masked input on the estimate page / wizard). Stored on the lead below.
-  const phone = await readPhone(request);
-  if (!phone) {
-    return NextResponse.json({ error: "phone_required" }, { status: 400 });
-  }
+  const typedPhone = await readPhone(request);
   if (!(await rateLimit(`proposal:${clientIp(request)}`, PROPOSAL_RATE))) {
-    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+    return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
   const supabase = getSupabaseAdmin();
 
@@ -111,13 +115,19 @@ export async function POST(
     return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
 
-  // Persist the gate phone on the lead (fills empty or updates stale).
-  if (est.lead_id) {
+  // Телефон нужен один раз: если он уже есть в заявке, второй раз не спрашиваем.
+  if (!typedPhone && !normalizePhone(est.leads?.phone)) {
+    return NextResponse.json({ error: "phone_required" }, { status: 400 });
+  }
+  if (typedPhone && est.lead_id && typedPhone !== est.leads?.phone) {
     await supabase
       .from("leads")
-      .update({ phone, updated_at: new Date().toISOString() })
+      .update({ phone: typedPhone, updated_at: new Date().toISOString() })
       .eq("id", est.lead_id);
   }
+
+  const lead = est.leads;
+  const filename = `KP-Skyline-${lead?.lead_number ?? token.slice(0, 8)}.pdf`;
 
   // Idempotency: if a proposal PDF already exists for this estimate, serve it
   // through a freshly signed URL (the bucket is private — see migration 0003).
@@ -135,60 +145,46 @@ export async function POST(
       // Legacy rows (pre-0003) have no file_path; the object still lives at
       // the deterministic `<token>.pdf` path.
       const path = row.file_path ?? `${token}.pdf`;
-      const signed = await signDownloadUrl(supabase, path, `proposal-${token}.pdf`);
-      if (signed) return NextResponse.redirect(signed, 303);
+      const links = await signLinks(supabase, path, filename);
+      if (links) return NextResponse.json(links);
       console.warn("[proposal] could not sign existing PDF — regenerating");
     }
   } catch (err) {
     console.error("[proposal] lookup failed (continuing to generate):", err);
   }
 
-  const lead = est.leads;
   const price = quotedPrice(est.pricing_result);
+  // Дата и срок действия — от дня выдачи КП, а не расчёта сметы.
+  const issuedAt = new Date();
 
   // 1. Render the PDF.
   let pdf: Uint8Array;
   try {
-    const date = new Date(est.created_at).toLocaleDateString("ru-RU", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
     // Курс из сметы; у смет до 2026-12 его нет — берём текущий из настроек.
     const fxRate =
       est.pricing_result.fxRate ?? (await getSetting<number>("fx_rate", DEFAULT_FX_RATE));
-    const designCase = pickCase(await getProjects(), est.configuration?.projectType);
-    const designImage = designCase
-      ? designCase.image.startsWith("http")
-        ? designCase.image
-        : `${SITE_URL}${designCase.image}`
-      : undefined;
-    const html = renderProposalHtml({
-      fxRate,
-      proposal: est.ai_result,
-      pricing: est.pricing_result,
+    const locale = toDocLocale(est.ai_result.locale);
+    pdf = await renderProposalPdf({
+      locale,
       configuration: est.configuration,
-      meta: {
-        date,
-        projectName: est.ai_result.projectTitle,
-        clientName: lead?.client_name ?? undefined,
-        hasEmail: Boolean(lead?.email),
-        hasTelegram: Boolean(lead?.telegram),
-        designPreviewImage: designImage,
-        designPreviewTitle: designCase?.title,
-      },
+      pricing: est.pricing_result,
+      proposal: est.ai_result,
+      isFallback: est.ai_result.aiSource === "fallback",
+      number: lead?.lead_number ?? undefined,
+      clientName: lead?.client_name ?? undefined,
+      company: lead?.company ?? undefined,
+      issuedAt,
+      fxRate,
+      onlineUrl: `${SITE_URL}${locale === "ru" ? "" : `/${locale}`}/estimate/${token}`,
     });
-    pdf = await htmlToPdf(html);
   } catch (err) {
     console.error("[proposal] PDF generation failed:", err);
     return NextResponse.json({ error: "PDF generation failed" }, { status: 500 });
   }
 
-  const filename = `proposal-${token}.pdf`;
-
   // 2. Upload to Supabase Storage. If this fails, still return the PDF so the
   //    user gets their КП; a later download will retry storage + Telegram.
-  let fileUrl: string | null = null;
+  let links: SignedLinks | null = null;
   let filePath: string | null = null;
   try {
     const path = `${token}.pdf`;
@@ -197,7 +193,7 @@ export async function POST(
       .upload(path, Buffer.from(pdf), { contentType: "application/pdf", upsert: true });
     if (upErr) throw upErr;
     filePath = path;
-    fileUrl = await signDownloadUrl(supabase, path, filename);
+    links = await signLinks(supabase, path, filename);
     console.info("[proposal] PDF stored", path);
   } catch (err) {
     console.error("[proposal] storage upload failed:", err);
@@ -217,9 +213,6 @@ export async function POST(
         .maybeSingle();
       const version = (last?.version ?? 0) + 1;
 
-      const validUntil = new Date();
-      validUntil.setDate(validUntil.getDate() + 14);
-
       const { data: created, error: insErr } = await supabase
         .from("proposals")
         .insert({
@@ -230,9 +223,9 @@ export async function POST(
           content: est.ai_result,
           total_price: price,
           currency: "USD",
-          valid_until: validUntil.toISOString().slice(0, 10),
+          valid_until: validUntil(issuedAt).toISOString().slice(0, 10),
           file_path: filePath,
-          file_url: fileUrl,
+          file_url: links?.url ?? null,
           status: "CREATED",
         })
         .select("*")
@@ -290,8 +283,8 @@ export async function POST(
     }
   }
 
-  // 5. Send the user to the signed URL (or stream the PDF if signing failed).
-  return fileUrl ? NextResponse.redirect(fileUrl, 303) : pdfResponse(pdf, filename);
+  // 5. Ссылки на файл; если подписать не вышло — сам PDF.
+  return links ? NextResponse.json(links) : pdfResponse(pdf, filename);
 }
 
 function pdfResponse(pdf: Uint8Array, filename: string): NextResponse {

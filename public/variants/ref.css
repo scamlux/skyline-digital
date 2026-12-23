@@ -128,6 +128,11 @@
   mix-blend-mode: difference;
   color: #fff;
 }
+/* Калькулятор и смета: под шапкой идёт текст, прозрачная с ним сливалась. */
+[data-site="ref"]:has(.v-embed) .r-nav {
+  mix-blend-mode: normal;
+  background: var(--r-bg);
+}
 [data-site="ref"] .r-logo {
   font-weight: 800;
   font-size: 20px;

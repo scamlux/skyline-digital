@@ -1,6 +1,7 @@
 /**
  * Client-side capture of acquisition context (UTM tags, referrer, landing page)
- * to attach to a lead. Safe to import in client components. Returns empty
+ * to attach to a lead. Captured on the first page of the visit: by the time a
+ * form is sent the client has moved on and the UTM tags are no longer in the URL. Safe to import in client components. Returns empty
  * strings during SSR.
  */
 export interface LeadContext {
@@ -13,7 +14,7 @@ export interface LeadContext {
   referrer: string;
 }
 
-export function getLeadContext(): LeadContext {
+function readLeadContext(): LeadContext {
   if (typeof window === "undefined") {
     return {
       source: "",
@@ -50,4 +51,31 @@ export function getLeadContext(): LeadContext {
     landing_page: window.location.href.split("#")[0],
     referrer,
   };
+}
+
+const KEY = "skyline:lead-context";
+
+/** Запоминает источник на входе. Новая рекламная ссылка (utm_*) заменяет прежний. */
+export function captureLeadContext(): void {
+  if (typeof window === "undefined") return;
+  try {
+    const hasUtm = /[?&]utm_/.test(window.location.search);
+    if (hasUtm || !sessionStorage.getItem(KEY)) {
+      sessionStorage.setItem(KEY, JSON.stringify(readLeadContext()));
+    }
+  } catch {
+    /* приватный режим: останется контекст текущей страницы */
+  }
+}
+
+/** Источник визита: сохранённый на входе, иначе — с текущей страницы. */
+export function getLeadContext(): LeadContext {
+  const current = readLeadContext();
+  if (typeof window === "undefined") return current;
+  try {
+    const saved = sessionStorage.getItem(KEY);
+    return saved ? { ...current, ...(JSON.parse(saved) as Partial<LeadContext>) } : current;
+  } catch {
+    return current;
+  }
 }
